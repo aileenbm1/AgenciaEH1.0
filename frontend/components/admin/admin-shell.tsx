@@ -29,6 +29,7 @@ export default function AdminShell({ user, active, children }: { user: SessionUs
       {item('inicio', '/panel/admin', House, 'Inicio', total || undefined)}
       {item('propiedades', '/panel/admin/propiedades', Building2, 'Propiedades', data?.review.count)}
       {item('reservas', '/panel/reservas', CalendarDays, 'Reservas', data ? data.reservations.count + (data.payDue.length ? 1 : 0) : undefined)}
+      {item('pagos', '/panel/admin/datos-de-pago', Wallet, 'Datos para recibir pagos')}
       {item('personas', '/panel/admin/personas', Users, 'Personas', data?.accounts.count)}
       {item('mensajes', '/panel/prospectos', MessageSquare, 'Mensajes de interesados', data?.leads.count)}
       <div className="adm-grp">TU SITIO</div>

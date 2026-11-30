@@ -370,12 +370,13 @@ export class ReservationsService implements OnModuleInit, OnModuleDestroy {
     // Datos para pagar por transferencia: los del anunciante o, si no los capturó, los de su agencia.
     const payTo = (isManager || (isGuest && approved)) ? await this.payoutFor(r.OwnerId) : null;
     return {
-      ...base, viewer: { isGuest, isManager }, cancel: { guestCanCancel: rule.allowed, until: rule.until, reason: rule.reason },
+      ...base, viewer: { isGuest, isManager, isOwner: r.OwnerId === userId }, cancel: { guestCanCancel: rule.allowed, until: rule.until, reason: rule.reason },
       payDue: base.payBy ? { date: base.payBy, overdue: base.remaining > 0 && todayMx() > base.payBy, today: todayMx() === base.payBy } : null,
       payments: payments.map((x: any) => ({ id: x.Id, amount: Number(x.Amount), method: x.Method, kind: x.Kind, notes: x.Notes, createdAt: x.CreatedAt, by: x.FullName || null, voided: !!x.VoidedAt, voidReason: x.VoidReason })),
       cancellationPolicy: s?.CancellationPolicy || null, rules: s?.Rules || null,
       guest: { ...base.guest, ...(isManager ? { email: contact?.GuestEmail, phone: contact?.GuestPhone } : {}) },
-      owner: { ...base.owner, ...(isGuest && approved ? { phone: contact?.OwnerPhone, email: contact?.OwnerEmail } : {}) },
+      // El admin o la agencia ven el contacto del anunciante (p. ej. para pedirle que capture sus datos de pago).
+      owner: { ...base.owner, ...((isGuest && approved) || (isManager && r.OwnerId !== userId) ? { phone: contact?.OwnerPhone, email: contact?.OwnerEmail } : {}) },
       messages: messages.map((m: any) => ({ id: m.Id, userId: m.UserId, fullName: m.FullName, body: m.Body, createdAt: m.CreatedAt, mine: m.UserId === userId })),
       documents: docs.map((d: any) => ({ id: d.Id, kind: d.Kind, fileName: d.FileName, mime: d.Mime, size: d.Size, amount: d.Amount != null ? Number(d.Amount) : null, reviewed: !!d.ReviewedAt, createdAt: d.CreatedAt, uploadedBy: d.FullName, mine: d.UserId === userId })),
       payTo: payTo ? { ...payTo, reference: `MC-${String(r.Id).slice(0, 6).toUpperCase()}` } : null,

@@ -9,7 +9,7 @@ import { mxn } from '@/lib/data';
 import { fmtDay, fmtWhen, PAY_METHOD, PAY_TYPE, RES_KIND, RES_STATUS, ResRow } from '@/lib/reservations';
 
 type Detail = ResRow & {
-  viewer: { isGuest: boolean; isManager: boolean }; cancellationPolicy: string | null; rules: string | null;
+  viewer: { isGuest: boolean; isManager: boolean; isOwner?: boolean }; cancellationPolicy: string | null; rules: string | null;
   cancel: { guestCanCancel: boolean; until: string | null; reason: string };
   payDue: { date: string; overdue: boolean; today: boolean } | null;
   payments: { id: string; amount: number; method: string; kind: string; notes: string | null; createdAt: string; by: string | null; voided: boolean; voidReason: string | null }[];
@@ -91,6 +91,7 @@ function ReservationDetail({ user }: { user: SessionUser }) {
   if (!r) return <main className="page-wrap"><p className="muted">{error || 'Cargando…'}</p></main>;
   const st = RES_STATUS[r.status] || { label: r.status, tone: 'neutral' as const };
   const { isGuest, isManager } = r.viewer;
+  const payoutHref = user.role === 'ADMIN' ? '/panel/admin/datos-de-pago' : '/panel/datos-de-pago';
   const open = ['PENDING', 'APPROVED', 'DEPOSIT_PAID'].includes(r.status);
   const closed = ['REJECTED', 'CANCELLED'].includes(r.status);
   const steps = [
@@ -118,24 +119,6 @@ function ReservationDetail({ user }: { user: SessionUser }) {
 
     <div className="res-detail">
       <div>
-        <section className="dashboard-card"><h3>Detalle</h3>
-          <dl className="facts">
-            {r.kind === 'NIGHTLY' && <><div><dt>Entrada</dt><dd>{fmtDay(r.checkIn)}</dd></div><div><dt>Salida</dt><dd>{fmtDay(r.checkOut)}</dd></div><div><dt>Noches</dt><dd>{r.nights}</dd></div><div><dt>Huéspedes</dt><dd>{r.guests ?? '—'}</dd></div></>}
-            {r.kind === 'WEEKLY' && <><div><dt>Entrada</dt><dd>{fmtDay(r.checkIn)}</dd></div><div><dt>Salida</dt><dd>{fmtDay(r.checkOut)}</dd></div><div><dt>Semanas</dt><dd>{r.weeks}</dd></div><div><dt>Huéspedes</dt><dd>{r.guests ?? '—'}</dd></div></>}
-            {r.kind === 'MONTHLY' && <><div><dt>Inicio</dt><dd>{fmtDay(r.checkIn)}</dd></div><div><dt>Fin de contrato</dt><dd>{fmtDay(r.checkOut)}</dd></div><div><dt>Plazo</dt><dd>{r.months} mes(es)</dd></div>{r.guests ? <div><dt>Personas</dt><dd>{r.guests}</dd></div> : null}</>}
-            {r.kind === 'SALE' && <div><dt>Forma de pago</dt><dd>{PAY_TYPE[r.paymentType || ''] || '—'}</dd></div>}
-            <div><dt>Subtotal</dt><dd>{mxn(r.subtotal)}</dd></div>
-            {r.taxes > 0 && <div><dt>Impuestos</dt><dd>{mxn(r.taxes)}</dd></div>}
-            {r.deposit > 0 && <div><dt>Depósito</dt><dd>{mxn(r.deposit)}</dd></div>}
-            <div><dt>Total</dt><dd><b>{mxn(r.total)}</b></dd></div>
-            {r.advanceRequired != null && <div><dt>Anticipo para apartar</dt><dd>{mxn(r.advanceRequired)}</dd></div>}
-          </dl>
-          {r.guestNote && <p><b>Mensaje del interesado:</b> {r.guestNote}</p>}
-          {r.ownerNote && !closed && <p><b>Nota del anunciante:</b> {r.ownerNote}</p>}
-          {r.paymentNotes && <p className="muted">Notas de pago: {r.paymentNotes}</p>}
-          <p className="muted">El pago no se cobra en la plataforma: se hace por transferencia o en persona y el anunciante lo registra aquí.</p>
-        </section>
-
         <section className="dashboard-card pay-card" id="pagos"><h3>Pagos</h3>
           <div className="pay-summary">
             <div><small>Total</small><b>{mxn(r.total)}</b></div>
@@ -172,9 +155,9 @@ function ReservationDetail({ user }: { user: SessionUser }) {
             </div>)}
           </div>}
           {isManager && open && r.status !== 'PENDING' && (r.payTo
-            ? <details className="howpay preview"><summary><b>Así ve el interesado los datos para pagarte</b></summary><PayTo r={r} copy={copy} /><small className="muted">¿Están mal? Cámbialos en <Link className="inline-link" href="/panel/datos-de-pago">Datos para recibir pagos</Link>.</small></details>
-            : <div className="pay-missing" role="status"><b>El interesado todavía no ve a dónde pagarte.</b> Captura tu banco y CLABE en <Link className="inline-link" href="/panel/datos-de-pago">Datos para recibir pagos</Link> y aparecerán aquí para que los copie.</div>)}
-          {isManager && open && r.status === 'PENDING' && !r.payTo && <p className="muted small">Consejo: captura tus <Link className="inline-link" href="/panel/datos-de-pago">datos para recibir pagos</Link>; el interesado los verá cuando apruebes su solicitud.</p>}
+            ? <details className="howpay preview"><summary><b>Así ve el interesado los datos para pagar</b></summary><PayTo r={r} copy={copy} />{r.viewer.isOwner && <small className="muted">¿Están mal? Cámbialos en <Link className="inline-link" href={payoutHref}>Datos para recibir pagos</Link>.</small>}</details>
+            : <PayMissing r={r} href={payoutHref} onSaved={() => { setOk('Datos guardados: el interesado ya los ve en su reserva.'); load(); }} />)}
+          {isManager && open && r.status === 'PENDING' && !r.payTo && r.viewer.isOwner && <p className="muted small">Consejo: captura tus <Link className="inline-link" href={payoutHref}>datos para recibir pagos</Link>; el interesado los verá cuando apruebes su solicitud.</p>}
           {r.payments.length > 0 ? <table className="pay-table"><thead><tr><th>Fecha</th><th>Concepto</th><th>Forma</th><th>Monto</th><th>Saldo</th>{user.role === 'ADMIN' && open && <th />}</tr></thead>
             <tbody>{(() => { let acc = 0; return r.payments.map(x => { if (!x.voided) acc += x.amount; const bal = Math.max(0, r.total - acc); return <tr key={x.id} className={x.voided ? 'voided' : ''}>
               <td>{fmtWhen(x.createdAt)}</td>
@@ -182,11 +165,14 @@ function ReservationDetail({ user }: { user: SessionUser }) {
               <td>{PAY_METHOD[x.method] || x.method}</td><td><b>{mxn(x.amount)}</b></td><td>{x.voided ? '—' : mxn(bal)}</td>
               {user.role === 'ADMIN' && open && <td>{!x.voided && <button type="button" className="inline-link" onClick={() => { const reason = prompt('¿Por qué se anula este pago? (queda en el historial)'); if (reason !== null) act('void_payment', { paymentId: x.id, reason }, 'Pago anulado.'); }}>Anular</button>}</td>}
             </tr>; }); })()}</tbody></table>
-            : <p className="muted">{r.status === 'PENDING' ? 'Los pagos se registran cuando la solicitud se aprueba.' : 'Aún no hay pagos registrados.'}</p>}
+            : null}
+          <div className="pay-foot">
+          {r.payments.length === 0 && <span className="muted">{r.status === 'PENDING' ? 'Los pagos se registran cuando la solicitud se aprueba.' : 'Aún no hay pagos registrados.'}</span>}
           {canPay && form !== 'payment' && <div className="property-actions">
-            <button className="button button-navy" onClick={() => { setForm('payment'); setF({ amount: String(r.paid <= 0 && r.advanceRequired ? Math.min(r.advanceRequired, r.remaining) : r.remaining), method: 'CASH' }); }}>{r.paid <= 0 ? 'Registrar anticipo o pago' : 'Registrar abono'}</button>
+            <button className="button button-navy" onClick={() => { setForm('payment'); setF({ amount: String(r.paid <= 0 && r.advanceRequired ? Math.min(r.advanceRequired, r.remaining) : r.remaining), method: 'CASH' }); }}>{r.paid <= 0 ? '+ Registrar pago' : '+ Registrar abono'}</button>
             {r.paid > 0 && <button className="button button-outline" onClick={() => { setForm('payment'); setF({ amount: String(r.remaining), method: 'CASH' }); }}>Liquidar saldo ({mxn(r.remaining)})</button>}
           </div>}
+          </div>
           {form === 'payment' && <form className="form-grid action-form" onSubmit={submitForm}>
             <label>Monto recibido (MXN)<input type="number" min="1" step="0.01" max={r.remaining} required value={f.amount || ''} onChange={e => setF({ ...f, amount: e.target.value })} /></label>
             <label>Forma de pago<select value={f.method || 'CASH'} onChange={e => setF({ ...f, method: e.target.value })}><option value="CASH">Efectivo</option><option value="TRANSFER">Transferencia</option></select></label>
@@ -197,7 +183,27 @@ function ReservationDetail({ user }: { user: SessionUser }) {
           <p className="muted small">Los pagos son por transferencia o en efectivo, fuera de la plataforma; el anunciante los registra aquí y cada abono baja el saldo.</p>
         </section>
 
-        {r.rules && r.kind !== 'SALE' && <section className="dashboard-card house-rules"><h3>Reglas de la casa</h3><ul>{r.rules.split(/\n+/).map(x => x.trim()).filter(Boolean).map((x, i) => <li key={i}>{x}</li>)}</ul></section>}
+        <section className="dashboard-card"><h3>Detalle</h3>
+          <dl className="facts">
+            {r.kind === 'NIGHTLY' && <><div><dt>Entrada</dt><dd>{fmtDay(r.checkIn)}</dd></div><div><dt>Salida</dt><dd>{fmtDay(r.checkOut)}</dd></div><div><dt>Noches</dt><dd>{r.nights}</dd></div><div><dt>Huéspedes</dt><dd>{r.guests ?? '—'}</dd></div></>}
+            {r.kind === 'WEEKLY' && <><div><dt>Entrada</dt><dd>{fmtDay(r.checkIn)}</dd></div><div><dt>Salida</dt><dd>{fmtDay(r.checkOut)}</dd></div><div><dt>Semanas</dt><dd>{r.weeks}</dd></div><div><dt>Huéspedes</dt><dd>{r.guests ?? '—'}</dd></div></>}
+            {r.kind === 'MONTHLY' && <><div><dt>Inicio</dt><dd>{fmtDay(r.checkIn)}</dd></div><div><dt>Fin de contrato</dt><dd>{fmtDay(r.checkOut)}</dd></div><div><dt>Plazo</dt><dd>{r.months} mes(es)</dd></div>{r.guests ? <div><dt>Personas</dt><dd>{r.guests}</dd></div> : null}</>}
+            {r.kind === 'SALE' && <div><dt>Forma de pago</dt><dd>{PAY_TYPE[r.paymentType || ''] || '—'}</dd></div>}
+            <div><dt>Subtotal</dt><dd>{mxn(r.subtotal)}</dd></div>
+            {r.taxes > 0 && <div><dt>Impuestos</dt><dd>{mxn(r.taxes)}</dd></div>}
+            {r.deposit > 0 && <div><dt>Depósito</dt><dd>{mxn(r.deposit)}</dd></div>}
+            <div><dt>Total</dt><dd><b>{mxn(r.total)}</b></dd></div>
+            {r.advanceRequired != null && <div><dt>Anticipo para apartar</dt><dd>{mxn(r.advanceRequired)}</dd></div>}
+          </dl>
+          {r.guestNote && <p><b>Mensaje del interesado:</b> {r.guestNote}</p>}
+          {r.ownerNote && !closed && <p><b>Nota del anunciante:</b> {r.ownerNote}</p>}
+          {r.paymentNotes && <p className="muted">Notas de pago: {r.paymentNotes}</p>}
+        </section>
+
+        {r.rules && r.kind !== 'SALE' && <details className="dashboard-card house-rules fold"><summary><h3>Reglas de la casa</h3><span className="muted small">Ver {r.rules.split(/\n+/).filter(x => x.trim()).length} reglas</span></summary><ul>{r.rules.split(/\n+/).map(x => x.trim()).filter(Boolean).map((x, i) => <li key={i}>{x}</li>)}</ul></details>}
+      </div>
+
+      <div>
         <section className="dashboard-card"><h3>{isGuest ? 'Anunciante' : 'Interesado'}</h3>
           <p><b>{other.fullName}</b>{other.email && <><br /><span className="muted small">{other.email}</span></>}</p>
           <ContactButtons phone={other.phone} email={other.email} subject={`Reserva · ${r.property.title}`}
@@ -206,26 +212,6 @@ function ReservationDetail({ user }: { user: SessionUser }) {
           {isGuest && !other.phone && <p className="muted">Los datos de contacto aparecen cuando el anunciante aprueba tu solicitud. Mientras, usa el chat.</p>}
         </section>
 
-        {(isManager || (isGuest && open)) && <section className="dashboard-card"><h3>Acciones</h3>
-          <div className="property-actions">
-            {isManager && r.status === 'PENDING' && <><button className="button button-navy" onClick={() => setForm('approve')}>Aprobar</button><button className="button button-outline" onClick={() => setForm('reject')}>Rechazar</button></>}
-            {isManager && r.status === 'APPROVED' && <button className="button button-ghost" onClick={() => setForm('reject')}>Rechazar</button>}
-            {open && (isManager || r.cancel.guestCanCancel) && <button className="button button-ghost" onClick={() => setForm('cancel')}>Cancelar reserva</button>}
-          </div>
-          {isGuest && !isManager && open && (r.cancel.guestCanCancel
-            ? <p className="muted">Puedes cancelar hasta el <b>{fmtWhen(r.cancel.until)}</b> (24 horas después de tu solicitud y antes del día de entrada).</p>
-            : <p className="muted">{r.cancel.reason}</p>)}
-          {form && form !== 'payment' && <form className="form-grid action-form" onSubmit={submitForm}>
-            {form === 'approve' && <><label>Anticipo para apartar (opcional, MXN)<input type="number" min="1" value={f.advance || ''} onChange={e => setF({ ...f, advance: e.target.value })} /></label>
-              <label className="wide">Nota para el interesado (opcional)<textarea rows={2} value={f.note || ''} onChange={e => setF({ ...f, note: e.target.value })} /></label></>}
-            {(form === 'reject' || form === 'cancel') && <label className="wide">Motivo (opcional)<textarea rows={2} value={f.note || ''} onChange={e => setF({ ...f, note: e.target.value })} /></label>}
-            <div className="wide property-actions"><button className="button button-navy" disabled={busy}>{busy ? 'Guardando…' : 'Confirmar'}</button><button type="button" className="inline-link" onClick={() => setForm('')}>Cerrar</button></div>
-          </form>}
-          {r.cancellationPolicy && <details><summary>Política de cancelación</summary><p>{r.cancellationPolicy}</p></details>}
-        </section>}
-      </div>
-
-      <div>
         <section className="dashboard-card chat" id="chat"><h3>Chat de la reserva</h3>
           <div className="chat-log" aria-live="polite">
             {r.messages.length === 0 && <p className="muted">Escribe para acordar detalles, documentos y el pago.</p>}
@@ -248,6 +234,23 @@ function ReservationDetail({ user }: { user: SessionUser }) {
             <button className="button button-outline" disabled={busy}>Subir</button>
           </form>}
         </section>
+        {(isManager || (isGuest && open)) && <section className="dashboard-card"><h3>Acciones</h3>
+          <div className="property-actions">
+            {isManager && r.status === 'PENDING' && <><button className="button button-navy" onClick={() => setForm('approve')}>Aprobar</button><button className="button button-outline" onClick={() => setForm('reject')}>Rechazar</button></>}
+            {isManager && r.status === 'APPROVED' && <button className="button button-ghost" onClick={() => setForm('reject')}>Rechazar</button>}
+            {open && (isManager || r.cancel.guestCanCancel) && <button className="button button-ghost" onClick={() => setForm('cancel')}>Cancelar reserva</button>}
+          </div>
+          {isGuest && !isManager && open && (r.cancel.guestCanCancel
+            ? <p className="muted">Puedes cancelar hasta el <b>{fmtWhen(r.cancel.until)}</b> (24 horas después de tu solicitud y antes del día de entrada).</p>
+            : <p className="muted">{r.cancel.reason}</p>)}
+          {form && form !== 'payment' && <form className="form-grid action-form" onSubmit={submitForm}>
+            {form === 'approve' && <><label>Anticipo para apartar (opcional, MXN)<input type="number" min="1" value={f.advance || ''} onChange={e => setF({ ...f, advance: e.target.value })} /></label>
+              <label className="wide">Nota para el interesado (opcional)<textarea rows={2} value={f.note || ''} onChange={e => setF({ ...f, note: e.target.value })} /></label></>}
+            {(form === 'reject' || form === 'cancel') && <label className="wide">Motivo (opcional)<textarea rows={2} value={f.note || ''} onChange={e => setF({ ...f, note: e.target.value })} /></label>}
+            <div className="wide property-actions"><button className="button button-navy" disabled={busy}>{busy ? 'Guardando…' : 'Confirmar'}</button><button type="button" className="inline-link" onClick={() => setForm('')}>Cerrar</button></div>
+          </form>}
+          {r.cancellationPolicy && <details><summary>Política de cancelación</summary><p>{r.cancellationPolicy}</p></details>}
+        </section>}
       </div>
     </div>
   </main>;
@@ -275,4 +278,41 @@ function PayTo({ r, copy }: { r: Detail; copy: (t: string, what: string) => void
     <button type="button" className="button button-outline copy-all" onClick={() => copy(all, 'Datos para pagar')}>Copiar todos los datos</button>
     <small className="muted">Pon la referencia en el concepto de tu transferencia para que el anunciante identifique tu pago.</small>
   </>;
+}
+
+/**
+ * Aviso cuando el interesado aún no ve a dónde pagar.
+ * Si la propiedad es tuya: capturas banco y CLABE aquí mismo (se guardan para todas tus reservas).
+ * Si es de otro anunciante (administrador o agencia): botones para avisarle.
+ */
+function PayMissing({ r, href, onSaved }: { r: Detail; href: string; onSaved: () => void }) {
+  const [openForm, setOpenForm] = useState(false);
+  const [v, setV] = useState({ bank: '', clabe: '', holder: '' });
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const clabe = v.clabe.replace(/\D/g, '');
+  if (!r.viewer.isOwner) {
+    const first = r.owner.fullName.split(' ')[0];
+    return <div className="pay-missing row"><span><b>{r.owner.fullName} aún no captura sus datos para recibir pagos.</b> Avísale:</span>
+      <ContactButtons compact phone={r.owner.phone} email={r.owner.email} subject={`Datos para recibir pagos · ${r.property.title}`}
+        text={`Hola ${first}, el interesado en "${r.property.title}" aún no ve a dónde pagarte. Captura tu banco y CLABE en Mi Casa → Datos para recibir pagos.`} /></div>;
+  }
+  async function save(e: FormEvent) {
+    e.preventDefault(); setErr('');
+    if (clabe.length !== 18) { setErr(`La CLABE lleva 18 dígitos (llevas ${clabe.length}).`); return; }
+    setBusy(true);
+    try { await authJson('/panel/payout', { method: 'PUT', body: JSON.stringify({ bank: v.bank, clabe, holder: v.holder }) }); onSaved(); }
+    catch (x) { setErr(x instanceof Error ? x.message : 'No se pudieron guardar.'); } finally { setBusy(false); }
+  }
+  return <div className="pay-missing">
+    <div className="pm-head"><span><b>El interesado no ve a dónde pagarte.</b>{!openForm && ' Captura tu banco y CLABE.'}</span>
+      {!openForm && <button type="button" className="button button-outline btn-sm" onClick={() => setOpenForm(true)}>Capturar datos</button>}</div>
+    {openForm && <form className="pm-form" onSubmit={save}>
+      <input maxLength={80} value={v.bank} onChange={e => setV({ ...v, bank: e.target.value })} placeholder="Banco" aria-label="Banco" />
+      <input inputMode="numeric" maxLength={22} value={v.clabe} onChange={e => setV({ ...v, clabe: e.target.value })} placeholder="CLABE (18 dígitos)" aria-label="CLABE" required />
+      <input maxLength={120} value={v.holder} onChange={e => setV({ ...v, holder: e.target.value })} placeholder="A nombre de" aria-label="A nombre de" />
+      <button className="button button-navy btn-sm" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
+      <small>Se guardan para todas tus reservas. También puedes cambiarlos en <Link className="inline-link" href={href}>Datos para recibir pagos</Link>.</small>
+      {err && <small className="pm-err" role="alert">{err}</small>}
+    </form>}
+  </div>;
 }
