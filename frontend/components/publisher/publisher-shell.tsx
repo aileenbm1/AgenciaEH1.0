@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Building2, CalendarDays, ChartColumn, CircleHelp, Ellipsis, ExternalLink, House, Landmark, LogOut, MessageSquare, UserRound, UsersRound, X } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
+import AccountCard from '@/components/account-card';
 import { SessionUser, signOut } from '@/lib/auth';
 import { usePublisherPending } from './use-publisher-pending';
 
@@ -27,7 +28,7 @@ export default function PublisherShell({ user, active, children }: { user: Sessi
 
   const side = <aside className="adm-side">
     <Link href={home} className="adm-logo" aria-label="Mi Casa · mi panel" onClick={() => setOpen(false)}><BrandLogo variant="compact" /></Link>
-    <div className="adm-who"><span className="adm-av">{first.charAt(0).toUpperCase()}</span><div><b>{first}</b><small>{ROLE_NAME[user.role] || ''}</small></div></div>
+    <AccountCard user={user} roleName={ROLE_NAME[user.role] || ''} payoutHref={'/panel/datos-de-pago'} onNavigate={() => setOpen(false)} />
     <nav className="adm-nav" aria-label="Mi panel">
       {item('inicio', home, House, 'Inicio', total || undefined)}
       {item('propiedades', '/panel/agente/propiedades', Building2, 'Mis propiedades', counts.propiedades)}

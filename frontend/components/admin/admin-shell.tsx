@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Building2, CalendarDays, CircleHelp, ExternalLink, House, LayoutTemplate, LogOut, Menu, MessageSquare, Palette, SlidersHorizontal, Users, Wallet, X } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
+import AccountCard from '@/components/account-card';
 import { SessionUser, signOut } from '@/lib/auth';
 import { usePending } from './use-pending';
 
@@ -24,7 +25,7 @@ export default function AdminShell({ user, active, children }: { user: SessionUs
 
   const side = <aside className="adm-side">
     <Link href="/panel/admin" className="adm-logo" aria-label="Mi Casa · panel" onClick={() => setOpen(false)}><BrandLogo variant="compact" /></Link>
-    <div className="adm-who"><span className="adm-av">{first.charAt(0).toUpperCase()}</span><div><b>{first}</b><small>Administrador</small></div></div>
+    <AccountCard user={user} roleName={'Administrador'} payoutHref={'/panel/admin/datos-de-pago'} onNavigate={() => setOpen(false)} />
     <nav className="adm-nav" aria-label="Panel de administración">
       {item('inicio', '/panel/admin', House, 'Inicio', total || undefined)}
       {item('propiedades', '/panel/admin/propiedades', Building2, 'Propiedades', data?.review.count)}
