@@ -1515,3 +1515,29 @@ button.session-chip{font:inherit;cursor:pointer;color:inherit}
 .vf-preview{display:grid;gap:6px;max-width:520px}
 .inline-link.red{color:#b42318}
 .form-video{margin:14px 0}.detail-video .vp{margin-top:6px}
+
+/* ---------- Registro: tipo de cuenta, "revisa tu correo" y anunciantes ---------- */
+.role-pick{border:0;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.role-pick legend{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:8px;padding:0}
+.auth-card .role-pick label{position:relative;display:grid;gap:3px;padding:12px 14px;border:1.5px solid var(--line);border-radius:var(--r-md);cursor:pointer;background:#fff;transition:border-color .15s,background .15s}
+.auth-card .role-pick label:hover{border-color:#B9B4AA}
+.auth-card .role-pick label.on{border-color:var(--navy);background:#F5F4F0;box-shadow:inset 0 0 0 1px var(--navy)}
+.auth-card .role-pick input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.auth-card .role-pick label:has(input:focus-visible){box-shadow:var(--focus)}
+.role-pick b{font-size:14px}.role-pick small{font-size:12px;font-weight:500;color:var(--muted)}
+.auth-card label small.muted{font-weight:500;font-size:12px}
+.auth-done-ico{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--ok-bg);color:var(--ok-ink);margin-bottom:10px}
+.auth-done-ico.bad{background:var(--bad-bg);color:var(--bad-ink)}
+.auth-steps{list-style:none;counter-reset:st;padding:0;margin:18px 0;display:grid;gap:12px}
+.auth-steps li{counter-increment:st;display:grid;grid-template-columns:30px 1fr;column-gap:12px;align-items:start}
+.auth-steps li::before{content:counter(st);grid-row:span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;border:1.5px solid var(--line);color:var(--muted);background:#fff}
+.auth-steps li.on::before{content:"✓";background:var(--ok-ink);border-color:var(--ok-ink);color:#fff}
+.auth-steps b{font-size:14px}.auth-steps small{grid-column:2;color:var(--muted);font-size:13px}
+.auth-done-acts{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:14px 0}
+.adv-signup{padding:40px 0 8px}
+.adv-card{display:grid;grid-template-columns:1.5fr 1fr;gap:28px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r-xl);padding:32px;box-shadow:var(--shadow-float)}
+.adv-card h2{margin:6px 0 8px}
+.adv-steps{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0;margin:14px 0 0;counter-reset:a}
+.adv-steps li{counter-increment:a;font-size:14px;font-weight:600}.adv-steps li::before{content:counter(a);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;margin-right:7px}
+.adv-btns{display:grid;gap:10px}.adv-btns .button{justify-content:center}
+@media (max-width:760px){.adv-card{grid-template-columns:1fr;padding:22px}.role-pick{grid-template-columns:1fr}}

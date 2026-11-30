@@ -25,7 +25,7 @@ function errorMessage(d: any, fallback: string) {
 export async function apiAuth(path: string, payload: Record<string, string> = {}) {
   const r = await fetch(`${API_URL}/auth/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(payload) });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(errorMessage(d, 'No fue posible completar la solicitud.'));
+  if (!r.ok) throw Object.assign(new Error(errorMessage(d, 'No fue posible completar la solicitud.')), { code: d?.code as string | undefined });
   return d;
 }
 

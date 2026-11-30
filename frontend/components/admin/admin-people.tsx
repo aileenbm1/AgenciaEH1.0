@@ -111,11 +111,12 @@ export default function AdminPeople({ me }: { me: SessionUser }) {
             <td><div className="adm-user"><span className="adm-av sm">{u.fullName.trim().charAt(0).toUpperCase()}</span><div><b>{u.fullName}{self && <small> (tú)</small>}</b><small>{u.email}{u.phone ? ` · ${u.phone}` : ''}</small></div></div></td>
             <td className="adm-cell-tags"><i className="adm-pill">{ROLES[u.role]?.label || u.role}</i>
               {u.approvalStatus === 'PENDING' && <i className="adm-pill warn">Por aprobar</i>}{u.approvalStatus === 'REJECTED' && <i className="adm-pill bad">Rechazada</i>}
-              {!u.isActive && <i className="adm-pill bad">Desactivada</i>}{u.isActive && !u.emailVerified && <i className="adm-pill mute">Sin activar</i>}</td>
+              {!u.isActive && <i className="adm-pill bad">Desactivada</i>}{u.isActive && !u.emailVerified && <i className="adm-pill mute">{u.approvalStatus === 'PENDING' ? 'Correo sin confirmar' : 'Sin activar'}</i>}{u.approvalStatus === 'PENDING' && u.emailVerified && <i className="adm-pill ok">Correo confirmado</i>}</td>
             <td className="adm-cell-tags">{memberPill(u)}</td>
             <td className="adm-cell-date">{fmtDate(u.createdAt)}{u.properties ? <small>{u.properties} propiedad{u.properties === 1 ? '' : 'es'}</small> : null}</td>
             <td className="adm-cell-acts">
-              {u.approvalStatus === 'PENDING' && <button type="button" className="button button-gold adm-sm" disabled={busy === u.id} onClick={() => patch(u, { approval: 'APPROVED' }, `Cuenta de ${u.fullName} aprobada: ya puede publicar. Le avisamos por correo.`)}>Aprobar</button>}
+              {u.approvalStatus === 'PENDING' && !u.emailVerified && <small className="muted" title="Podrás aprobarla cuando confirme su correo">Esperando que confirme su correo</small>}
+              {u.approvalStatus === 'PENDING' && u.emailVerified && <button type="button" className="button button-gold adm-sm" disabled={busy === u.id} onClick={() => patch(u, { approval: 'APPROVED' }, `Cuenta de ${u.fullName} aprobada: ya puede publicar. Le avisamos por correo.`)}>Aprobar</button>}
               <div className="adm-menu-wrap" ref={menu === u.id ? menuRef : undefined}>
                 <button type="button" className="adm-dots" aria-label={`Acciones para ${u.fullName}`} aria-expanded={menu === u.id} onClick={() => setMenu(menu === u.id ? '' : u.id)}><Ellipsis size={18} /></button>
                 {menu === u.id && <div className="adm-menu" role="menu">

@@ -112,9 +112,11 @@ export class MailService {
     this.send(to, subject, title, intro, button, path, footnote);
   }
 
-  sendEmailVerification(to: string, token: string) {
+  sendEmailVerification(to: string, token: string, advertiser = false) {
     this.send(to, 'Confirma tu correo · Mi Casa', 'Confirma tu correo',
-      'Gracias por registrarte en Mi Casa. Confirma que este correo es tuyo para terminar de activar tu cuenta. El enlace vence en 24 horas.',
+      advertiser
+        ? 'Gracias por registrarte para anunciar en Mi Casa. Confirma que este correo es tuyo; después el administrador revisará tu cuenta y te avisaremos cuando esté aprobada. El enlace vence en 24 horas.'
+        : 'Gracias por registrarte en Mi Casa. Confirma que este correo es tuyo para activar tu cuenta y poder ingresar. El enlace vence en 24 horas.',
       'Confirmar correo', `/verificar-correo?token=${token}`,
       'Si no creaste una cuenta en Mi Casa, ignora este correo.');
   }

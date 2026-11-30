@@ -75,7 +75,7 @@ export const DEFAULT_SITE: SiteConfig = {
     columns: [
       { title: 'Explorar', auto: '', links: [{ label: 'Propiedades en renta', href: '/propiedades?operation=RENT' }, { label: 'Propiedades en venta', href: '/propiedades?operation=SALE' }, { label: 'Comparar', href: '/comparar' }] },
       { title: 'Municipios', auto: 'municipios', links: [] },
-      { title: 'Anunciantes', auto: '', links: [{ label: 'Soy agente', href: '/anunciar' }, { label: 'Soy agencia', href: '/anunciar' }, { label: 'Soy desarrollador', href: '/anunciar' }, { label: 'Ingresar', href: '/acceso' }] },
+      { title: 'Anunciantes', auto: '', links: [{ label: 'Soy agente', href: '/acceso?registro=1&rol=AGENT' }, { label: 'Soy agencia', href: '/acceso?registro=1&rol=AGENCY' }, { label: 'Soy desarrollador', href: '/acceso?registro=1&rol=DEVELOPER' }, { label: 'Ingresar', href: '/acceso' }] },
     ],
     social: { facebook: 'https://facebook.com', instagram: 'https://instagram.com', linkedin: 'https://linkedin.com' },
   },
@@ -85,8 +85,8 @@ export const DEFAULT_SITE: SiteConfig = {
         button1: { label: 'Explorar propiedades ↗', href: '/propiedades' }, button2: { label: 'Crear cuenta gratis →', href: '/acceso?registro=1' }, showSearch: true, searchTitle: 'Encuentra tu próximo espacio', searchNote: 'No necesitas cuenta para buscar' },
       { id: 'caminos', type: 'paths', bg: 'light', eyebrow: '¿QUÉ TE TRAE POR AQUÍ?', title: 'Elige tu camino', copy: 'La plataforma funciona distinto según lo que necesites.', cards: [
         { badge: 'Busco propiedad', title: 'Comprar o rentar', text: 'Explora el catálogo y contacta al asesor sin cuenta. Crea tu cuenta gratis para rentar o apartar en línea.', linkText: 'Explorar catálogo →', href: '/propiedades' },
-        { badge: 'Agente / Asesor', title: 'Anunciar mis propiedades', text: 'Registra tus inmuebles; Mi Casa los revisa y, al aprobarlos, aparecen en el catálogo.', linkText: 'Solicitar cuenta de agente →', href: '/anunciar' },
-        { badge: 'Agencia', title: 'Publicar como inmobiliaria', text: 'Publica a nombre de tu agencia con tu equipo de asesores; el administrador crea las cuentas.', linkText: 'Solicitar cuenta de agencia →', href: '/anunciar' },
+        { badge: 'Agente / Asesor', title: 'Anunciar mis propiedades', text: 'Registra tus inmuebles; Mi Casa los revisa y, al aprobarlos, aparecen en el catálogo.', linkText: 'Crear cuenta de agente →', href: '/acceso?registro=1&rol=AGENT' },
+        { badge: 'Agencia', title: 'Publicar como inmobiliaria', text: 'Publica a nombre de tu agencia con tu equipo de asesores.', linkText: 'Crear cuenta de agencia →', href: '/acceso?registro=1&rol=AGENCY' },
       ] },
       { id: 'valores', type: 'values', bg: 'soft', layout: 'cards', eyebrow: '¿POR QUÉ MI CASA?', title: 'Te acompañamos hasta tu hogar ideal', copy: 'MI CASA es una agencia inmobiliaria que conecta personas con el hogar ideal, brindando confianza, cercanía y acompañamiento profesional.', items: [
         { icon: 'escudo', title: 'Confianza', text: 'Cada propiedad se revisa antes de publicarse.' },
@@ -96,10 +96,10 @@ export const DEFAULT_SITE: SiteConfig = {
       ] },
       { id: 'municipios', type: 'cities', bg: 'light', eyebrow: 'EXPLORA GUANAJUATO', title: 'Encuentra el lugar ideal', copy: 'Propiedades en las principales ciudades del Bajío.' },
       { id: 'recientes', type: 'featured', bg: 'light', eyebrow: 'SELECCIÓN MI CASA', title: 'Propiedades recientes', copy: 'Todas fueron revisadas por nuestro equipo antes de publicarse.', count: 4, operation: '', buttonText: 'Ver todas las propiedades', emptyText: 'Próximamente encontrarás aquí las propiedades publicadas y aprobadas por Mi Casa.' },
-      { id: 'anunciantes', type: 'banner', bg: 'dark', eyebrow: '¿TIENES UNA PROPIEDAD?', title: 'Tu inmueble merece', highlight: 'la mejor vitrina.', text: 'Solicita tu cuenta de agente, agencia o desarrollador: el equipo de Mi Casa la crea y te envía tu enlace de activación. Después registra tus propiedades y envíalas a revisión.', button: { label: 'Anunciar mi propiedad ↗', href: '/anunciar' } },
+      { id: 'anunciantes', type: 'banner', bg: 'dark', eyebrow: '¿TIENES UNA PROPIEDAD?', title: 'Tu inmueble merece', highlight: 'la mejor vitrina.', text: 'Crea tu cuenta de agente, agencia o desarrollador: confirmas tu correo, el equipo de Mi Casa la aprueba y empiezas a registrar tus propiedades.', button: { label: 'Anunciar mi propiedad ↗', href: '/anunciar' } },
     ],
     anunciar: [
-      { id: 'intro', type: 'text', bg: 'light', eyebrow: 'ANUNCIA CON NOSOTROS', title: 'Solicita tu cuenta de anunciante', copy: '', body: 'Las cuentas de agentes, agencias y desarrolladoras las crea el administrador de Mi Casa. Escríbenos con tus datos y te enviaremos un enlace para activar tu cuenta y elegir tu contraseña.', align: 'left', button: { label: '', href: '' } },
+      { id: 'intro', type: 'text', bg: 'light', eyebrow: 'ANUNCIA CON NOSOTROS', title: '¿Tienes dudas antes de registrarte?', copy: '', body: 'Escríbenos y con gusto te orientamos. También puedes pedirnos que creemos tu cuenta por ti.', align: 'left', button: { label: '', href: '' } },
       { id: 'servicios', type: 'values', bg: 'light', layout: 'row', eyebrow: 'LO QUE HACEMOS POR TI', title: '', copy: '', items: [
         { icon: 'casa', title: 'Propiedades', text: 'Publicamos y promovemos tus inmuebles.' },
         { icon: 'saludo', title: 'Asesoría', text: 'Te orientamos en precio, renta o venta.' },
@@ -107,13 +107,13 @@ export const DEFAULT_SITE: SiteConfig = {
         { icon: 'ubicacion', title: 'Ubicación', text: 'Mapa y zona de cada propiedad.' },
       ] },
       { id: 'pasos', type: 'steps', bg: 'light', eyebrow: '', title: '', copy: '', items: [
-        { title: 'Solicítala', text: 'Por correo o WhatsApp con tu nombre, tipo de cuenta y empresa.' },
-        { title: 'La creamos', text: 'Recibes un enlace de activación por correo.' },
+        { title: 'Regístrate', text: 'Elige agente, agencia o desarrolladora y confirma tu correo.' },
+        { title: 'La aprobamos', text: 'El equipo de Mi Casa revisa tu cuenta y te avisa por correo.' },
         { title: 'Publica y vende', text: 'Registra propiedades, recibe prospectos y acepta reservas en línea.' },
       ] },
-      { id: 'solicitar', type: 'contact', bg: 'light', eyebrow: '', title: '', copy: '', showEmail: true, showWhatsapp: true, emailText: 'Solicitar por correo', whatsappText: 'Solicitar por WhatsApp', subject: 'Solicitud de cuenta de anunciante',
+      { id: 'solicitar', type: 'contact', bg: 'light', eyebrow: '', title: '', copy: '', showEmail: true, showWhatsapp: true, emailText: 'Escribir por correo', whatsappText: 'Escribir por WhatsApp', subject: 'Solicitud de cuenta de anunciante',
         message: 'Hola, quiero una cuenta para anunciar en Mi Casa.\n\nTipo de cuenta (agente / agencia / desarrolladora):\nNombre:\nNombre de la empresa (si aplica):\nTeléfono:\nCiudad:' },
-      { id: 'compradores', type: 'text', bg: 'light', eyebrow: '', title: '', copy: '', body: '¿Buscas comprar o rentar? Crea tu cuenta de comprador al instante.', align: 'left', button: { label: 'Crear cuenta de comprador', href: '/acceso?registro=1' } },
+      { id: 'compradores', type: 'text', bg: 'light', eyebrow: '', title: '', copy: '', body: '¿Buscas comprar o rentar? Crea tu cuenta de comprador: se activa al confirmar tu correo.', align: 'left', button: { label: 'Crear cuenta de comprador', href: '/acceso?registro=1' } },
     ],
   },
   extra: [],

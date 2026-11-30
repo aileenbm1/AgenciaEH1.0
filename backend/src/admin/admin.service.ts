@@ -21,7 +21,7 @@ export class AdminService {
 
   async metrics() {
     const [users] = await this.db.query<any>(`SELECT COUNT(*) AS total,
-      SUM(Role='BUYER') AS buyers, SUM(Role='AGENT') AS agents, SUM(Role='AGENCY') AS agencies, SUM(Role='DEVELOPER') AS developers, SUM(Role='ADMIN') AS admins, SUM(ApprovalStatus='PENDING') AS pending,
+      SUM(Role='BUYER') AS buyers, SUM(Role='AGENT') AS agents, SUM(Role='AGENCY') AS agencies, SUM(Role='DEVELOPER') AS developers, SUM(Role='ADMIN') AS admins, SUM(ApprovalStatus='PENDING' AND EmailVerifiedAt IS NOT NULL) AS pending,
       SUM(IsActive=0) AS inactive, SUM(CreatedAt >= UTC_TIMESTAMP() - INTERVAL 30 DAY) AS new30, SUM(EmailVerifiedAt IS NOT NULL) AS verified FROM Users`);
     const props = await this.db.query<any>('SELECT Status, COUNT(*) AS n FROM Properties GROUP BY Status');
     const [members] = await this.db.query<any>(`SELECT
@@ -63,8 +63,8 @@ export class AdminService {
     const resv = await this.db.query<any>(`SELECT r.Id, r.Kind, r.CheckIn, r.CheckOut, r.Guests, r.Total, p.Title, g.FullName AS Guest FROM Reservations r
       JOIN Properties p ON p.Id=r.PropertyId JOIN Users g ON g.Id=r.GuestId WHERE r.Status='PENDING' ORDER BY r.CreatedAt LIMIT 3`);
     const [resvN] = await this.db.query<any>(`SELECT COUNT(*) AS n FROM Reservations WHERE Status='PENDING'`);
-    const accounts = await this.db.query<any>(`SELECT Id, FullName, Role FROM Users WHERE ApprovalStatus='PENDING' ORDER BY CreatedAt LIMIT 3`);
-    const [accountsN] = await this.db.query<any>(`SELECT COUNT(*) AS n FROM Users WHERE ApprovalStatus='PENDING'`);
+    const accounts = await this.db.query<any>(`SELECT Id, FullName, Role FROM Users WHERE ApprovalStatus='PENDING' AND EmailVerifiedAt IS NOT NULL ORDER BY CreatedAt LIMIT 3`);
+    const [accountsN] = await this.db.query<any>(`SELECT COUNT(*) AS n FROM Users WHERE ApprovalStatus='PENDING' AND EmailVerifiedAt IS NOT NULL`);
     const leads = await this.db.query<any>(`SELECT DISTINCT p.Title FROM Leads l LEFT JOIN Properties p ON p.Id=l.PropertyId WHERE l.Status='NEW' ORDER BY p.Title LIMIT 3`);
     const [leadsN] = await this.db.query<any>(`SELECT COUNT(*) AS n FROM Leads WHERE Status='NEW'`);
     const expiring = await this.db.query<any>(`SELECT u.FullName, l.PeriodEnd FROM (${LAST_PAYMENT}) l JOIN Users u ON u.Id = l.UserId
@@ -108,8 +108,9 @@ export class AdminService {
   }
 
   async updateUser(adminId: string, id: string, d: UpdateUserDto) {
-    const [u] = await this.db.query<any>('SELECT Id, FullName, Email, Role, IsActive, ApprovalStatus FROM Users WHERE Id=? LIMIT 1', [id]);
+    const [u] = await this.db.query<any>('SELECT Id, FullName, Email, Role, IsActive, ApprovalStatus, EmailVerifiedAt FROM Users WHERE Id=? LIMIT 1', [id]);
     if (!u) throw new NotFoundException('Usuario no encontrado.');
+    if (d.approval === 'APPROVED' && u.ApprovalStatus !== 'APPROVED' && !u.EmailVerifiedAt) throw new BadRequestException(`${u.FullName} aún no confirma su correo. Podrás aprobar la cuenta en cuanto lo confirme (así sabemos que el correo existe).`);
     if (id === adminId && ((d.role && d.role !== 'ADMIN') || d.isActive === false)) throw new ForbiddenException('No puedes quitarte el rol de administrador ni desactivar tu propia cuenta.');
     const losesAdmin = u.Role === 'ADMIN' && ((d.role && d.role !== 'ADMIN') || d.isActive === false);
     if (losesAdmin) {
