@@ -5,7 +5,7 @@ const TOKEN_KEY = 'eh_access_token';
 export const SESSION_EVENT = 'eh:session';
 
 export type UserRole = 'BUYER' | 'AGENT' | 'AGENCY' | 'DEVELOPER' | 'ADMIN';
-export type SessionUser = { id: string; fullName: string; email: string; role: UserRole; phone?: string | null; emailVerified?: boolean; approvalStatus?: 'APPROVED' | 'PENDING' | 'REJECTED' };
+export type SessionUser = { id: string; fullName: string; email: string; role: UserRole; phone?: string | null; emailVerified?: boolean; approvalStatus?: 'APPROVED' | 'PENDING' | 'REJECTED'; photoUrl?: string | null };
 type AuthResponse = { accessToken: string; user: SessionUser };
 
 /** Token actual si hay sesión iniciada en esta pestaña (sin intentar renovarla). */
@@ -107,7 +107,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   return r.ok ? r.json() : null;
 }
 
-export async function updateProfile(payload: { fullName?: string; phone?: string }) {
+export async function updateProfile(payload: { fullName?: string; phone?: string; photoUrl?: string }) {
   return authJson<SessionUser>('/auth/profile', { method: 'PATCH', body: JSON.stringify(payload) });
 }
 

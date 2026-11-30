@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Building2, CalendarDays, CircleHelp, ExternalLink, House, LayoutTemplate, LogOut, Menu, MessageSquare, Palette, SlidersHorizontal, Users, Wallet, X } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import AccountCard from '@/components/account-card';
+import UserAvatar from '@/components/user-avatar';
 import { SessionUser, signOut } from '@/lib/auth';
 import { usePending } from './use-pending';
 
@@ -50,7 +51,7 @@ export default function AdminShell({ user, active, children }: { user: SessionUs
     <div className="adm-bar">
       <button type="button" className="adm-burger" onClick={() => setOpen(true)} aria-label="Abrir menú"><Menu size={20} />{total > 0 && <i>{total}</i>}</button>
       <Link href="/panel/admin" className="adm-bar-logo" aria-label="Mi Casa · panel"><BrandLogo variant="compact" /></Link>
-      <span className="adm-av">{first.charAt(0).toUpperCase()}</span>
+      <UserAvatar name={first} photoUrl={user.photoUrl} />
     </div>
     <div className="adm-desk">{side}</div>
     {open && <div className="adm-drawer" role="dialog" aria-modal="true" aria-label="Menú"><div className="adm-drawer-panel">{side}<button type="button" className="adm-drawer-x" onClick={() => setOpen(false)} aria-label="Cerrar menú"><X size={20} /></button></div><div className="adm-shade" onClick={() => setOpen(false)} /></div>}

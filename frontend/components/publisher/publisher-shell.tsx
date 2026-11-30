@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Building2, CalendarDays, ChartColumn, CircleHelp, Ellipsis, ExternalLink, House, Landmark, LogOut, MessageSquare, UserRound, UsersRound, X } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import AccountCard from '@/components/account-card';
+import UserAvatar from '@/components/user-avatar';
 import { SessionUser, signOut } from '@/lib/auth';
 import { usePublisherPending } from './use-publisher-pending';
 
@@ -55,7 +56,7 @@ export default function PublisherShell({ user, active, children }: { user: Sessi
   return <div className="adm-app pub-app">
     <div className="adm-bar pub-bar">
       <Link href={home} className="adm-bar-logo" aria-label="Mi Casa · mi panel"><BrandLogo variant="compact" /></Link>
-      <Link href="/panel/perfil-publico" className="adm-av" aria-label="Mi perfil">{first.charAt(0).toUpperCase()}</Link>
+      <Link href="/cuenta" aria-label="Mi cuenta"><UserAvatar name={first} photoUrl={user.photoUrl} /></Link>
     </div>
     <div className="adm-desk">{side}</div>
     {open && <div className="adm-drawer" role="dialog" aria-modal="true" aria-label="Menú"><div className="adm-drawer-panel">{side}<button type="button" className="adm-drawer-x" onClick={() => setOpen(false)} aria-label="Cerrar menú"><X size={20} /></button></div><div className="adm-shade" onClick={() => setOpen(false)} /></div>}

@@ -38,6 +38,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       ['Leads', 'Notes', 'ALTER TABLE Leads ADD COLUMN Notes VARCHAR(1000) NULL'],
       ['Leads', 'UpdatedAt', 'ALTER TABLE Leads ADD COLUMN UpdatedAt DATETIME NULL'],
       ['Users', 'ApprovalStatus', "ALTER TABLE Users ADD COLUMN ApprovalStatus VARCHAR(10) NOT NULL DEFAULT 'APPROVED'"],
+      ['Users', 'PhotoUrl', 'ALTER TABLE Users ADD COLUMN PhotoUrl VARCHAR(500) NULL'],
       ['Properties', 'RentPrice', 'ALTER TABLE Properties ADD COLUMN RentPrice DECIMAL(12,2) NULL'],
       ['Properties', 'Category', 'ALTER TABLE Properties ADD COLUMN Category VARCHAR(30) NULL'],
       ['Properties', 'Availability', "ALTER TABLE Properties ADD COLUMN Availability VARCHAR(12) NOT NULL DEFAULT 'AVAILABLE'"],

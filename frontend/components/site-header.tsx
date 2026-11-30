@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import UserAvatar from './user-avatar';
 import { useRouter } from "next/navigation";
 import { signOut } from "@/lib/auth";
 import { ROLES } from "@/lib/roles";
@@ -40,7 +41,7 @@ export function SiteHeader({ site = DEFAULT_SITE }: { site?: SiteConfig }) {
         {canPublish && user.role !== 'ADMIN' && <Link className="button button-outline header-new" href="/panel/agente/propiedades#nueva">+ Nueva propiedad</Link>}
         <div className="user-menu" ref={box}>
           <button type="button" className="session-chip" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(v => !v)} title="Mi menú">
-            <span className="session-avatar">{user.fullName.trim().charAt(0).toUpperCase()}{sum && sum.total > 0 && <i className="session-badge" aria-label={`${sum.total} pendientes`}>{sum.total}</i>}</span>
+            <UserAvatar className="session-avatar" name={user.fullName} photoUrl={user.photoUrl}>{sum && sum.total > 0 && <i className="session-badge" aria-label={`${sum.total} pendientes`}>{sum.total}</i>}</UserAvatar>
             <span><b>{user.fullName.split(' ')[0]}</b><small>{role.label}</small></span>
             <span className="session-caret" aria-hidden>▾</span>
           </button>
