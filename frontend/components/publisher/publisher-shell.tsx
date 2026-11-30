@@ -2,12 +2,12 @@
 import { ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BadgeCheck, Building2, CalendarDays, ChartColumn, CircleHelp, Ellipsis, ExternalLink, House, Landmark, LogOut, MessageSquare, UserRound, UsersRound, X } from 'lucide-react';
+import { Building2, CalendarDays, ChartColumn, CircleHelp, Ellipsis, ExternalLink, House, Landmark, LogOut, MessageSquare, UserRound, UsersRound, X } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import { SessionUser, signOut } from '@/lib/auth';
 import { usePublisherPending } from './use-publisher-pending';
 
-export type PublisherSection = 'inicio' | 'propiedades' | 'reservas' | 'mensajes' | 'equipo' | 'perfil' | 'estadisticas' | 'membresia' | 'pagos' | 'ayuda';
+export type PublisherSection = 'inicio' | 'propiedades' | 'reservas' | 'mensajes' | 'equipo' | 'perfil' | 'estadisticas' | 'pagos' | 'ayuda';
 const HOME: Record<string, string> = { AGENT: '/panel/agente', AGENCY: '/panel/agencia', DEVELOPER: '/panel/desarrollador' };
 const ROLE_NAME: Record<string, string> = { AGENT: 'Asesor', AGENCY: 'Agencia', DEVELOPER: 'Desarrolladora' };
 
@@ -37,7 +37,6 @@ export default function PublisherShell({ user, active, children }: { user: Sessi
       <div className="adm-grp">MI CUENTA</div>
       {item('perfil', '/panel/perfil-publico', UserRound, 'Perfil público')}
       {item('estadisticas', '/panel/estadisticas', ChartColumn, 'Estadísticas')}
-      {item('membresia', '/panel/membresia', BadgeCheck, 'Mi membresía', counts.membresia)}
       {item('pagos', '/panel/datos-de-pago', Landmark, 'Datos para recibir pagos')}
       <div className="adm-grp">AYUDA</div>
       {item('ayuda', '/panel/ayuda', CircleHelp, 'Cómo publicar')}
@@ -65,7 +64,7 @@ export default function PublisherShell({ user, active, children }: { user: Sessi
       {tab('propiedades', '/panel/agente/propiedades', Building2, 'Propiedades', counts.propiedades)}
       {tab('reservas', '/panel/reservas', CalendarDays, 'Reservas', counts.reservas)}
       {tab('mensajes', '/panel/prospectos', MessageSquare, 'Mensajes', counts.mensajes)}
-      <button type="button" className={moreActive ? 'on' : ''} onClick={() => setOpen(true)}><span className="pub-tab-ic"><Ellipsis size={21} strokeWidth={1.75} aria-hidden />{counts.membresia ? <i>{counts.membresia}</i> : null}</span>Más</button>
+      <button type="button" className={moreActive ? 'on' : ''} onClick={() => setOpen(true)}><span className="pub-tab-ic"><Ellipsis size={21} strokeWidth={1.75} aria-hidden /></span>Más</button>
     </nav>
   </div>;
 }

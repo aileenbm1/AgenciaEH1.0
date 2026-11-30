@@ -13,6 +13,8 @@ type Props = {
   from: string; to?: string; nights?: number; weeks?: number; months?: number; guests?: number; paymentLabel?: string;
   total: number; deposit: number; rules: string | null; nearby: string | null; cancellationPolicy: string | null;
   lines: { label: string; amount: number }[]; note: string; onNote: (v: string) => void; logged: boolean; loginHref: string;
+  /** Si la cuenta no tiene teléfono, se pide aquí (el anunciante te contacta por WhatsApp, llamada o mensaje). */
+  needPhone?: boolean; phone?: string; onPhone?: (v: string) => void;
   busy: boolean; error: string; onClose: () => void; onConfirm: () => void;
 };
 
@@ -109,13 +111,16 @@ export default function ReservationReview(p: Props) {
           </section>
           <section className="rv-sec" id="rv-mensaje"><h3><span className="ic">💬</span>Mensaje para el anunciante <small className="muted">(opcional)</small></h3>
             <textarea className="rv-msg" rows={3} maxLength={1000} value={p.note} onChange={e => p.onNote(e.target.value)} placeholder="Ej. Llegamos alrededor de las 6 pm; viajamos con un bebé." /></section>
+          {p.logged && p.needPhone && <section className="rv-sec" id="rv-telefono"><h3><span className="ic">📞</span>Tu teléfono</h3>
+            <p className="rv-note">Para que el anunciante pueda contactarte por WhatsApp, llamada o mensaje. Se guarda en tu perfil y solo lo ve quien tenga una reserva contigo.</p>
+            <input className="rv-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={p.phone || ''} onChange={e => p.onPhone?.(e.target.value)} placeholder="10 dígitos" aria-label="Tu teléfono" required /></section>}
         </div>
       </div>
       <div className="rv-foot">
         {p.error && <div className="notice rv-error" role="alert">{p.error}</div>}
         <label><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} /> He leído {rules.length ? 'las reglas de la casa, ' : ''}la política de cancelación y las condiciones de pago.</label>
         <button type="button" className="button button-ghost" onClick={p.onClose} disabled={p.busy}>{sale ? 'Volver' : 'Cambiar fechas'}</button>
-        {p.logged ? <button type="button" className="button button-navy" onClick={p.onConfirm} disabled={!ok || p.busy}>{p.busy ? 'Enviando…' : 'Enviar solicitud'}</button>
+        {p.logged ? <button type="button" className="button button-navy" onClick={p.onConfirm} disabled={!ok || p.busy || (!!p.needPhone && (p.phone || '').replace(/\D/g, '').length < 10)}>{p.busy ? 'Enviando…' : 'Enviar solicitud'}</button>
           : <a className={`button button-navy${ok ? '' : ' is-disabled'}`} href={ok ? p.loginHref : undefined} aria-disabled={!ok}>Inicia sesión para enviar</a>}
       </div>
     </div>

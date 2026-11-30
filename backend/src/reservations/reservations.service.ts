@@ -312,6 +312,13 @@ export class ReservationsService implements OnModuleInit, OnModuleDestroy {
     if ((q as any).available === false) throw new BadRequestException('Esas fechas ya no están disponibles. Elige otras en el calendario.');
     const [dup] = await this.db.query<any>(`SELECT Id FROM Reservations WHERE PropertyId=? AND GuestId=? AND Status IN ('PENDING','APPROVED','DEPOSIT_PAID') LIMIT 1`, [p.Id, userId]);
     if (dup) throw new BadRequestException('Ya tienes una solicitud activa para esta propiedad. Revísala en "Mis reservas".');
+    // Teléfono del interesado: el anunciante lo contacta por WhatsApp, llamada o mensaje. Si su cuenta no tiene, se pide aquí y se guarda.
+    const [me] = await this.db.query<any>('SELECT Phone FROM Users WHERE Id=?', [userId]);
+    const newPhone = String(d.phone ?? '').trim();
+    if (!me?.Phone) {
+      if (!/^[0-9+()\s-]{10,20}$/.test(newPhone) || newPhone.replace(/\D/g, '').length < 10) throw new BadRequestException('Escribe tu teléfono (10 dígitos) para que el anunciante pueda contactarte por WhatsApp, llamada o mensaje.');
+      await this.db.execute('UPDATE Users SET Phone=?, UpdatedAt=UTC_TIMESTAMP() WHERE Id=?', [newPhone, userId]);
+    }
     const paymentType = q.kind === 'SALE' ? (['CONTADO', 'CREDITO', 'INFONAVIT', 'FOVISSSTE', 'OTRO'].includes(String(d.paymentType)) ? String(d.paymentType) : 'OTRO') : null;
     const id = randomUUID(); const qq: any = q;
     await this.db.execute(`INSERT INTO Reservations(Id,PropertyId,GuestId,OwnerId,Kind,Status,CheckIn,CheckOut,Months,Weeks,Nights,Guests,PaymentType,Subtotal,Taxes,Deposit,Total,GuestNote)

@@ -1548,3 +1548,22 @@ button.session-chip{font:inherit;cursor:pointer;color:inherit}
 .cb-head .small-link{justify-self:start;margin-top:2px}
 .cb-avatar{flex:0 0 56px;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F1EEE7;border:2px solid var(--gold,#C8A15A);font-family:var(--font-display,serif);font-size:20px;color:var(--navy);overflow:hidden}
 .cb-avatar img{width:100%;height:100%;object-fit:cover}
+.rv-phone{width:100%;height:48px;border:1.5px solid var(--line);border-radius:var(--r-md);padding:0 14px;font-size:16px;margin-top:8px}
+/* Botones de contacto: WhatsApp, llamar, mensaje y correo */
+.cbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cbtn{display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 15px;border-radius:var(--r-md);border:1.5px solid var(--navy);color:var(--navy);background:#fff;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
+.cbtn:hover{background:#F3F1EC}
+.cbtn.wa{background:#1F7A4D;border-color:#1F7A4D;color:#fff}.cbtn.wa:hover{background:#18653F}
+.cbtns .er>button{height:42px}
+.cbtn-num{flex-basis:100%}
+.contact-box .cbtns .cbtn{flex:1 1 30%;justify-content:center}.contact-box .cbtns .cbtn.wa{flex-basis:100%;height:48px;font-size:15px}
+.button-outline-light{border:1.5px solid rgba(255,255,255,.65);color:#fff;background:transparent;margin:6px 0 0 8px}.button-outline-light:hover{background:rgba(255,255,255,.1)}
+/* Datos para pagar: copiables, vista previa para el anunciante y aviso si faltan */
+.howpay .sel{user-select:all;-webkit-user-select:all}
+.howpay .copy-all{margin:10px 0 6px;width:100%;justify-content:center}
+.howpay.preview{margin-top:14px}.howpay.preview summary{cursor:pointer;list-style:none}.howpay.preview summary::-webkit-details-marker{display:none}
+.howpay.preview summary b::after{content:" ▾";color:var(--muted);font-weight:500}.howpay.preview[open] summary b::after{content:" ▴"}
+.howpay.preview dl{margin-top:10px}
+.pay-missing{margin-top:14px;padding:14px 16px;border-radius:var(--r-md);background:var(--warn-bg);color:var(--warn-ink);font-size:14px;line-height:1.5}
+.pay-missing a{color:inherit;font-weight:700}
+.howpay small{display:block;margin-top:4px}

@@ -1,12 +1,12 @@
 "use client";
+import { MessageCircle, MessageSquareText, Phone } from 'lucide-react';
+import { telNumber, waNumber } from './contact-buttons';
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { currentToken, getCurrentUser } from '@/lib/auth';
 
 type Owner = { fullName: string; role: string; phone?: string | null; agency?: { name: string; slug: string } | null; agent?: { slug: string; photoUrl?: string | null } | null } | null | undefined;
 
-/** WhatsApp con número mexicano: 10 dígitos → 52 + número. */
-const waNumber = (phone: string) => { const d = phone.replace(/\D/g, ''); return d.length === 10 ? `52${d}` : d; };
 const minVisit = () => { const d = new Date(Date.now() + 60 * 60000); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 
 /** Contacto real del anunciante: WhatsApp, mensaje y solicitud de visita (llegan a su panel como prospecto). */
@@ -44,7 +44,11 @@ export default function PropertyContact({ propertyId, title, owner, source, camp
         {owner?.agent && <Link className="small-link" href={`/asesores/${owner.agent.slug}`}>Ver perfil del asesor →</Link>}
       </div>
     </div>
-    {wa && showWhatsapp && <a className="button button-navy full" onClick={onWhatsapp} href={wa} target="_blank" rel="noopener noreferrer">Contactar por WhatsApp</a>}
+    {wa && showWhatsapp && owner?.phone && <div className="cbtns">
+      <a className="cbtn wa" onClick={onWhatsapp} href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden /> Contactar por WhatsApp</a>
+      <a className="cbtn" href={`tel:${telNumber(owner.phone)}`}><Phone size={17} aria-hidden /> Llamar</a>
+      <a className="cbtn" href={`sms:${telNumber(owner.phone)}?&body=${encodeURIComponent(`Hola, vi "${title}" en Mi Casa y me interesa.`)}`}><MessageSquareText size={17} aria-hidden /> Mensaje</a>
+    </div>}
 
     {ok ? <div className="notice ok" role="status">{ok}</div> : <form onSubmit={send} className="contact-form">
       <div className="auth-tabs" role="tablist">

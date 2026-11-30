@@ -30,6 +30,8 @@ export default async function AgentPage({ params }: { params: Promise<{ slug: st
         {a.bio && <p>{a.bio}</p>}
         <div className="agent-stats"><span><b>{a.stats.active}</b> propiedades activas</span><span><b>{a.stats.closed}</b> rentadas o vendidas</span><span>En Mi Casa desde <b>{year}</b></span></div>
         {a.phone && <a className="button button-gold" href={`https://wa.me/${waNumber(a.phone)}?text=${encodeURIComponent(`Hola ${a.fullName.split(' ')[0]}, vi tu perfil en Mi Casa.`)}`} target="_blank" rel="noopener noreferrer">Contactar por WhatsApp</a>}
+        {a.phone && <a className="button button-outline-light" href={`tel:${a.phone.replace(/[^\d+]/g, '').replace(/^(\d{10})$/, '+52$1')}`}>Llamar</a>}
+        {a.phone && <a className="button button-outline-light" href={`sms:${a.phone.replace(/[^\d+]/g, '').replace(/^(\d{10})$/, '+52$1')}`}>Mensaje</a>}
       </div>
     </section>
     <ShareButtons path={`/asesores/${a.slug}`} title={`${a.fullName} · Asesor inmobiliario`} />

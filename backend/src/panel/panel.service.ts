@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { MailService } from '../mail/mail.service';
 
@@ -13,15 +13,10 @@ export type PayInfo = { bank: string | null; clabe: string | null; holder: strin
 
 /** Panel del anunciante (agente, agencia, desarrolladora): pendientes, datos de pago, membresía y equipo. */
 @Injectable()
-export class PanelService implements OnModuleInit {
+export class PanelService {
   constructor(private readonly db: DatabaseService, private readonly mail: MailService) {}
 
-  /** Avisos de membresía por vencer (30 y 7 días antes), revisados cada hora. */
-  onModuleInit() {
-    const run = () => this.membershipReminders().catch((e) => console.error('[Mi Casa] Avisos de membresía:', e?.message));
-    setTimeout(run, 20000).unref?.();
-    setInterval(run, 3600000).unref?.();
-  }
+  // Ya no hay membresías (usar la plataforma no tiene costo): no se envían avisos de vencimiento.
 
   /** Usuarios cuyo trabajo ve este usuario: él mismo y, si es agencia o desarrolladora, sus asesores. */
   private scope(userId: string, role: string) {

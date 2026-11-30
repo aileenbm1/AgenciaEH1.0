@@ -1,7 +1,7 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import EmailReply from '@/components/email-reply';
+import ContactButtons from '@/components/contact-buttons';
 import { useParams } from 'next/navigation';
 import ProtectedPanel from '@/components/protected-panel';
 import { authFetch, authJson, SessionUser } from '@/lib/auth';
@@ -75,7 +75,14 @@ function ReservationDetail({ user }: { user: SessionUser }) {
     await run(async () => { const res = await authFetch(`/reservations/${id}/documents`, { method: 'POST', body: fd }); const d = await res.json(); if (!res.ok) throw new Error(Array.isArray(d.message) ? d.message.join(' ') : d.message); return d; }, 'Comprobante enviado. El anunciante lo revisará y registrará tu pago.');
     if (receiptRef.current) receiptRef.current.value = ''; setReceiptAmount('');
   }
-  async function copy(text: string, what: string) { try { await navigator.clipboard.writeText(text); setOk(`${what} copiado.`); } catch { /* sin portapapeles */ } }
+  async function copy(text: string, what: string) {
+    try { await navigator.clipboard.writeText(text); }
+    catch { // navegadores sin acceso al portapapeles: copia con un campo temporal
+      const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); } catch { /* sin portapapeles */ } t.remove();
+    }
+    setOk(`${what} copiado${what.endsWith('s') ? 's' : ''}.`);
+  }
   async function download(docId: string, name: string) {
     const res = await authFetch(`/reservations/${id}/documents/${docId}`);
     if (!res.ok) { setError('No se pudo descargar el documento.'); return; }
@@ -145,13 +152,9 @@ function ReservationDetail({ user }: { user: SessionUser }) {
             {r.payDue.overdue ? <>⚠ La fecha límite para liquidar era el <b>{fmtDay(r.payDue.date)}</b>.</> : r.payDue.today ? <>Hoy es el último día para liquidar.</> : <>Liquida a más tardar el <b>{fmtDay(r.payDue.date)}</b> (un día antes de la llegada). El día de entrada ya no se aceptan pagos.</>}</p>}
           {isGuest && ['APPROVED', 'DEPOSIT_PAID'].includes(r.status) && r.remaining > 0 && <div className="howpay">
             <b>Cómo pagar</b>
-            {r.payTo ? <><dl>
-              {r.payTo.bank && <div><dt>Banco</dt><dd>{r.payTo.bank}</dd></div>}
-              <div><dt>CLABE</dt><dd className="mono">{r.payTo.clabe} <button type="button" className="inline-link" onClick={() => copy(r.payTo!.clabe, 'CLABE')}>Copiar</button></dd></div>
-              {r.payTo.holder && <div><dt>A nombre de</dt><dd>{r.payTo.holder}</dd></div>}
-              <div><dt>Referencia</dt><dd className="mono">{r.payTo.reference} <button type="button" className="inline-link" onClick={() => copy(r.payTo!.reference, 'Referencia')}>Copiar</button></dd></div>
-            </dl>{r.payTo.notes && <small className="muted">{r.payTo.notes}</small>}</>
-              : <p className="muted">El anunciante te indicará por el chat cómo pagar (transferencia o efectivo).</p>}
+            {r.payTo ? <PayTo r={r} copy={copy} />
+              : <><p className="muted">El anunciante aún no captura sus datos bancarios. Pídeselos por WhatsApp, llamada, mensaje o el chat (también puedes pagar en efectivo en la cita de pago).</p>
+                <ContactButtons compact phone={r.owner.phone} text={`Hola ${r.owner.fullName.split(' ')[0]}, ¿me compartes tus datos para pagar la reserva de "${r.property.title}"?`} /></>}
             {r.paid <= 0 && r.advanceRequired != null && <p className="muted">Para apartar paga al menos el anticipo de <b>{mxn(r.advanceRequired)}</b>.</p>}
             {r.payDue?.overdue ? <p className="pay-due over">Ya pasó la fecha para pagar. Escribe a {r.owner.fullName.split(' ')[0]} por el chat para ver si aún puedes liquidar o reprogramar.</p> : <form className="receipt-form" onSubmit={uploadReceipt}>
               <b>¿Ya pagaste? Sube tu comprobante</b>
@@ -172,7 +175,10 @@ function ReservationDetail({ user }: { user: SessionUser }) {
               </span>
             </div>)}
           </div>}
-          {isManager && !r.payTo && open && <p className="muted small">Consejo: captura tus <Link className="inline-link" href="/panel/datos-de-pago">datos para recibir pagos</Link> y el huésped los verá aquí para transferirte.</p>}
+          {isManager && open && r.status !== 'PENDING' && (r.payTo
+            ? <details className="howpay preview"><summary><b>Así ve el interesado los datos para pagarte</b></summary><PayTo r={r} copy={copy} /><small className="muted">¿Están mal? Cámbialos en <Link className="inline-link" href="/panel/datos-de-pago">Datos para recibir pagos</Link>.</small></details>
+            : <div className="pay-missing" role="status"><b>El interesado todavía no ve a dónde pagarte.</b> Captura tu banco y CLABE en <Link className="inline-link" href="/panel/datos-de-pago">Datos para recibir pagos</Link> y aparecerán aquí para que los copie.</div>)}
+          {isManager && open && r.status === 'PENDING' && !r.payTo && <p className="muted small">Consejo: captura tus <Link className="inline-link" href="/panel/datos-de-pago">datos para recibir pagos</Link>; el interesado los verá cuando apruebes su solicitud.</p>}
           {r.payments.length > 0 ? <table className="pay-table"><thead><tr><th>Fecha</th><th>Concepto</th><th>Forma</th><th>Monto</th><th>Saldo</th>{user.role === 'ADMIN' && open && <th />}</tr></thead>
             <tbody>{(() => { let acc = 0; return r.payments.map(x => { if (!x.voided) acc += x.amount; const bal = Math.max(0, r.total - acc); return <tr key={x.id} className={x.voided ? 'voided' : ''}>
               <td>{fmtWhen(x.createdAt)}</td>
@@ -204,7 +210,10 @@ function ReservationDetail({ user }: { user: SessionUser }) {
         </section>
 
         <section className="dashboard-card"><h3>{isGuest ? 'Anunciante' : 'Interesado'}</h3>
-          <p><b>{other.fullName}</b>{other.phone && <><br />Tel. <a className="inline-link" href={`tel:${other.phone}`}>{other.phone}</a> · <a className="inline-link" target="_blank" rel="noreferrer" href={`https://wa.me/${other.phone.replace(/\D/g, '').replace(/^(\d{10})$/, '52$1')}`}>WhatsApp</a></>}{other.email && <><br /><span className="muted small">{other.email}</span><br /><EmailReply to={other.email} subject={`Reserva · ${r.property.title}`} label="Escribir por correo" /></>}</p>
+          <p><b>{other.fullName}</b>{other.email && <><br /><span className="muted small">{other.email}</span></>}</p>
+          <ContactButtons phone={other.phone} email={other.email} subject={`Reserva · ${r.property.title}`}
+            text={isGuest ? `Hola ${other.fullName.split(' ')[0]}, te escribo por mi reserva de "${r.property.title}" en Mi Casa.` : `Hola ${other.fullName.split(' ')[0]}, te escribo por tu solicitud de "${r.property.title}" en Mi Casa.`} />
+          {!isGuest && !other.phone && <p className="muted small">Esta persona aún no registra teléfono. Escríbele por el chat o por correo.</p>}
           {isGuest && !other.phone && <p className="muted">Los datos de contacto aparecen cuando el anunciante aprueba tu solicitud. Mientras, usa el chat.</p>}
         </section>
 
@@ -260,4 +269,24 @@ function ReservationDetail({ user }: { user: SessionUser }) {
 
 export default function Page() {
   return <ProtectedPanel allowed={['BUYER', 'AGENT', 'AGENCY', 'DEVELOPER', 'ADMIN']}>{user => <ReservationDetail user={user} />}</ProtectedPanel>;
+}
+
+/** Datos para pagar con botón para copiar cada dato y todos juntos (los ve el interesado; el anunciante ve la misma vista previa). */
+function PayTo({ r, copy }: { r: Detail; copy: (t: string, what: string) => void }) {
+  const t = r.payTo!;
+  const amount = r.paid <= 0 && r.advanceRequired != null ? r.advanceRequired : r.remaining;
+  const all = ['Datos para pagar · Mi Casa', `Propiedad: ${r.property.title}`, t.bank && `Banco: ${t.bank}`, `CLABE: ${t.clabe}`, t.holder && `A nombre de: ${t.holder}`, `Referencia o concepto: ${t.reference}`, amount > 0 && `Monto: ${mxn(amount)}`].filter(Boolean).join('\n');
+  const row = (label: string, value: string, mono = false) => <div><dt>{label}</dt><dd className={mono ? 'mono' : ''}><span className="sel">{value}</span> <button type="button" className="inline-link" onClick={() => copy(value, label)}>Copiar</button></dd></div>;
+  return <>
+    <dl>
+      {t.bank && row('Banco', t.bank)}
+      {row('CLABE', t.clabe, true)}
+      {t.holder && row('A nombre de', t.holder)}
+      {row('Referencia o concepto', t.reference, true)}
+      {amount > 0 && row(r.paid <= 0 && r.advanceRequired != null ? 'Anticipo para apartar' : 'Monto por pagar', mxn(amount))}
+    </dl>
+    {t.notes && <small className="muted">{t.notes}</small>}
+    <button type="button" className="button button-outline copy-all" onClick={() => copy(all, 'Datos para pagar')}>Copiar todos los datos</button>
+    <small className="muted">Pon la referencia en el concepto de tu transferencia para que el anunciante identifique tu pago.</small>
+  </>;
 }

@@ -1,12 +1,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BadgeDollarSign, Ellipsis, ListFilter, Mail, Pencil, Plus, Search, UserCheck, UserCog, UserX } from 'lucide-react';
+import { Ellipsis, ListFilter, Mail, Pencil, Plus, Search, UserCheck, UserCog, UserX } from 'lucide-react';
 import { authJson, SessionUser, UserRole } from '@/lib/auth';
 import { ROLES } from '@/lib/roles';
 import TeamManager from '@/components/team-manager';
 import { AdminUser, fmtDate } from './admin-types';
 import Modal from './modal';
-import RegisterPayment from './register-payment';
 import UserEditor from './user-editor';
 import { refreshPending } from './use-pending';
 
@@ -28,7 +27,7 @@ type Confirm = { kind: 'role'; user: AdminUser; role: UserRole } | { kind: 'acti
 export default function AdminPeople({ me }: { me: SessionUser }) {
   const [tab, setTab] = useState<string>('all');
   const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState({ membership: '', status: '' });
+  const [filters, setFilters] = useState({ status: '' });
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Page | null>(null);
@@ -36,7 +35,6 @@ export default function AdminPeople({ me }: { me: SessionUser }) {
   const [error, setError] = useState(''); const [ok, setOk] = useState(''); const [busy, setBusy] = useState('');
   const [menu, setMenu] = useState('');
   const [editing, setEditing] = useState<AdminUser | null>(null);
-  const [paying, setPaying] = useState<AdminUser | null>(null);
   const [creating, setCreating] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -51,7 +49,6 @@ export default function AdminPeople({ me }: { me: SessionUser }) {
     const qs = new URLSearchParams({ page: String(page), take: '25' });
     if (search) qs.set('search', search);
     if (tab === 'pending') qs.set('approval', 'PENDING'); else if (tab !== 'all') qs.set('role', tab);
-    if (filters.membership) qs.set('membership', filters.membership);
     if (filters.status) qs.set('status', filters.status);
     try { setData(await authJson<Page>(`/admin/users?${qs}`)); setError(''); }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudieron cargar las cuentas.'); }
@@ -81,9 +78,6 @@ export default function AdminPeople({ me }: { me: SessionUser }) {
   }
 
   const chip = (key: string, label: string, n?: number) => <button key={key} type="button" className={`adm-chip${tab === key ? ' on' : ''}`} aria-pressed={tab === key} onClick={() => { setTab(key); setPage(1); }}>{label}{n !== undefined && <i>{n}</i>}</button>;
-  const memberPill = (u: AdminUser) => u.role === 'BUYER' ? <i className="adm-pill mute">No aplica</i> : u.role === 'ADMIN' ? <i className="adm-pill mute">—</i>
-    : u.membership ? <i className={`adm-pill ${u.membership.active ? 'ok' : 'warn'}`}>{u.membership.active ? `Activa · vence ${fmtDate(u.membership.periodEnd)}` : `Vencida · ${fmtDate(u.membership.periodEnd)}`}</i>
-    : <i className="adm-pill warn">Sin membresía</i>;
 
   return <section className="adm-people">
     <div className="adm-top"><div><h1>Personas</h1><p className="adm-date">Cuentas de agencias, agentes, desarrolladoras, compradores y administradores.</p></div>
@@ -91,12 +85,11 @@ export default function AdminPeople({ me }: { me: SessionUser }) {
 
     <div className="adm-toolbar">
       <label className="adm-search"><Search size={18} aria-hidden /><input type="search" placeholder="Buscar por nombre, correo o teléfono" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} /></label>
-      <button type="button" className={`button button-outline${showFilters || filters.membership || filters.status ? ' is-on' : ''}`} onClick={() => setShowFilters(v => !v)} aria-expanded={showFilters}><ListFilter size={16} aria-hidden /> Filtros{filters.membership || filters.status ? ' •' : ''}</button>
+      <button type="button" className={`button button-outline${showFilters || filters.status ? ' is-on' : ''}`} onClick={() => setShowFilters(v => !v)} aria-expanded={showFilters}><ListFilter size={16} aria-hidden /> Filtros{filters.status ? ' •' : ''}</button>
     </div>
     {showFilters && <div className="adm-filters">
-      <label>Membresía<select value={filters.membership} onChange={e => { setFilters({ ...filters, membership: e.target.value }); setPage(1); }}><option value="">Todas</option><option value="active">Activa</option><option value="expired">Vencida</option><option value="none">Sin membresía</option></select></label>
       <label>Estado<select value={filters.status} onChange={e => { setFilters({ ...filters, status: e.target.value }); setPage(1); }}><option value="">Activas y desactivadas</option><option value="active">Solo activas</option><option value="inactive">Solo desactivadas</option></select></label>
-      {(filters.membership || filters.status) && <button type="button" className="inline-link" onClick={() => setFilters({ membership: '', status: '' })}>Quitar filtros</button>}
+      {(filters.status) && <button type="button" className="inline-link" onClick={() => setFilters({ status: '' })}>Quitar filtros</button>}
     </div>}
     <div className="adm-chips">{chip('all', 'Todas', counts?.total)}{counts && counts.pending > 0 && chip('pending', 'Por aprobar', counts.pending)}{ROLE_IDS.map(r => chip(r, PLURAL[r], counts?.byRole[r]))}</div>
 
@@ -105,14 +98,13 @@ export default function AdminPeople({ me }: { me: SessionUser }) {
 
     {!data ? <p className="muted">Cargando…</p> : data.items.length === 0 ? <div className="adm-empty">No hay cuentas con esa búsqueda o filtro.</div>
       : <div className="adm-card adm-table-wrap"><table className="adm-table">
-        <thead><tr><th>Nombre</th><th>Tipo de cuenta</th><th>Membresía</th><th>Alta</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+        <thead><tr><th>Nombre</th><th>Tipo de cuenta</th><th>Alta</th><th><span className="sr-only">Acciones</span></th></tr></thead>
         <tbody>{data.items.map(u => { const self = u.id === me.id;
           return <tr key={u.id} className={u.isActive ? '' : 'is-off'}>
             <td><div className="adm-user"><span className="adm-av sm">{u.fullName.trim().charAt(0).toUpperCase()}</span><div><b>{u.fullName}{self && <small> (tú)</small>}</b><small>{u.email}{u.phone ? ` · ${u.phone}` : ''}</small></div></div></td>
             <td className="adm-cell-tags"><i className="adm-pill">{ROLES[u.role]?.label || u.role}</i>
               {u.approvalStatus === 'PENDING' && <i className="adm-pill warn">Por aprobar</i>}{u.approvalStatus === 'REJECTED' && <i className="adm-pill bad">Rechazada</i>}
               {!u.isActive && <i className="adm-pill bad">Desactivada</i>}{u.isActive && !u.emailVerified && <i className="adm-pill mute">{u.approvalStatus === 'PENDING' ? 'Correo sin confirmar' : 'Sin activar'}</i>}{u.approvalStatus === 'PENDING' && u.emailVerified && <i className="adm-pill ok">Correo confirmado</i>}</td>
-            <td className="adm-cell-tags">{memberPill(u)}</td>
             <td className="adm-cell-date">{fmtDate(u.createdAt)}{u.properties ? <small>{u.properties} propiedad{u.properties === 1 ? '' : 'es'}</small> : null}</td>
             <td className="adm-cell-acts">
               {u.approvalStatus === 'PENDING' && !u.emailVerified && <small className="muted" title="Podrás aprobarla cuando confirme su correo">Esperando que confirme su correo</small>}
@@ -121,7 +113,6 @@ export default function AdminPeople({ me }: { me: SessionUser }) {
                 <button type="button" className="adm-dots" aria-label={`Acciones para ${u.fullName}`} aria-expanded={menu === u.id} onClick={() => setMenu(menu === u.id ? '' : u.id)}><Ellipsis size={18} /></button>
                 {menu === u.id && <div className="adm-menu" role="menu">
                   <button type="button" role="menuitem" onClick={() => { setMenu(''); setEditing(u); }}><Pencil size={16} aria-hidden />Editar datos</button>
-                  {u.role !== 'BUYER' && u.role !== 'ADMIN' && <button type="button" role="menuitem" onClick={() => { setMenu(''); setPaying(u); }}><BadgeDollarSign size={16} aria-hidden />Membresía y pagos</button>}
                   {!self && <button type="button" role="menuitem" onClick={() => { setMenu(''); setConfirm({ kind: 'role', user: u, role: u.role }); }}><UserCog size={16} aria-hidden />Cambiar tipo de cuenta…</button>}
                   {u.isActive && !u.emailVerified && <button type="button" role="menuitem" onClick={() => resend(u)}><Mail size={16} aria-hidden />Reenviar enlace de activación</button>}
                   {u.approvalStatus === 'PENDING' && <button type="button" role="menuitem" onClick={() => { setMenu(''); setConfirm({ kind: 'reject', user: u }); }}><UserX size={16} aria-hidden />Rechazar solicitud…</button>}
@@ -145,7 +136,6 @@ export default function AdminPeople({ me }: { me: SessionUser }) {
       <UserEditor key={editing.id} user={data?.items.find(x => x.id === editing.id) ?? editing} me={me} onClose={() => setEditing(null)}
         onSaved={changed} onDeleted={msg => { setEditing(null); setOk(msg); changed(); }} />
     </Modal>}
-    {paying && <RegisterPayment initial={paying} onClose={() => setPaying(null)} onSaved={changed} />}
 
     {confirm?.kind === 'role' && <Modal title={`Cambiar tipo de cuenta · ${confirm.user.fullName}`} onClose={() => setConfirm(null)}>
       <p className="muted">Ahora es <b>{ROLES[confirm.user.role]?.label}</b>. Elige el nuevo tipo:</p>

@@ -77,8 +77,9 @@ export default function ReservationWidget({ propertyId, slug, operation, propert
   const [popClosed, setPopClosed] = useState(false);
   useEffect(() => { setPopClosed(false); }, [from, to, weeks, months, guests, unit]);
   const [logged, setLogged] = useState(false);
+  const [needPhone, setNeedPhone] = useState(false); const [phone, setPhone] = useState('');
   // La sesión puede venir solo de la cookie de renovación: se confirma con el servidor.
-  useEffect(() => { if (currentToken()) setLogged(true); else getCurrentUser().then(u => setLogged(!!u)).catch(() => {}); }, []);
+  useEffect(() => { if (currentToken()) setLogged(true); getCurrentUser().then(u => { setLogged(!!u); setNeedPhone(!!u && !u.phone); }).catch(() => {}); }, []);
   useEffect(() => { fetch(`/api/v1/reservations/calendar/${propertyId}`).then(r => r.ok ? r.json() : null).then(setData).catch(() => {}).finally(() => setLoaded(true)); }, [propertyId]);
   const s = data?.settings;
   const rentOn = !!s?.enabled && (operation === 'RENT' || operation === 'BOTH');
@@ -119,7 +120,7 @@ export default function ReservationWidget({ propertyId, slug, operation, propert
     if (demo) { setError('Vista previa: aquí el visitante envía su solicitud. Desde el editor no se crean reservas reales.'); return; }
     setBusy(true); setError('');
     try {
-      const r = await authJson<{ id: string }>('/reservations', { method: 'POST', body: JSON.stringify({ propertyId, kind, checkIn: from || undefined, checkOut: kind === 'NIGHTLY' ? to : undefined, weeks: kind === 'WEEKLY' ? Number(weeks) : undefined, months: kind === 'MONTHLY' ? Number(months) : undefined, guests: kind === 'SALE' ? undefined : Number(guests), paymentType: kind === 'SALE' ? paymentType : undefined, note }) });
+      const r = await authJson<{ id: string }>('/reservations', { method: 'POST', body: JSON.stringify({ propertyId, ...(needPhone ? { phone } : {}), kind, checkIn: from || undefined, checkOut: kind === 'NIGHTLY' ? to : undefined, weeks: kind === 'WEEKLY' ? Number(weeks) : undefined, months: kind === 'MONTHLY' ? Number(months) : undefined, guests: kind === 'SALE' ? undefined : Number(guests), paymentType: kind === 'SALE' ? paymentType : undefined, note }) });
       router.push(`/panel/reservas/${r.id}?nueva=1`);
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo enviar la solicitud.'); }
     finally { setBusy(false); }
@@ -180,7 +181,7 @@ export default function ReservationWidget({ propertyId, slug, operation, propert
       nights={kind === 'NIGHTLY' ? quote.nights : undefined} weeks={kind === 'WEEKLY' ? Number(weeks) : undefined} months={kind === 'MONTHLY' ? Number(months) : undefined} guests={kind === 'SALE' ? undefined : Number(guests)}
       paymentLabel={kind === 'SALE' ? PAYMENT_LABEL[paymentType] : undefined} total={quote.total} deposit={Number(quote.deposit || 0)}
       rules={tab === 'RENT' ? s?.rules || null : null} nearby={s?.nearby || null} cancellationPolicy={tab === 'RENT' ? s?.cancellationPolicy || null : null}
-      lines={quote.lines} note={note} onNote={setNote} logged={logged} loginHref={`/acceso?next=${encodeURIComponent(`/propiedades/${slug}#reservar`)}`}
+      lines={quote.lines} note={note} onNote={setNote} logged={logged} needPhone={needPhone} phone={phone} onPhone={setPhone} loginHref={`/acceso?next=${encodeURIComponent(`/propiedades/${slug}#reservar`)}`}
       busy={busy} error={error} onClose={() => setReview(false)} onConfirm={submit} />}
   </section>;
 }
