@@ -113,7 +113,7 @@ export default function FanpageView({ property: p, theme, blocks, preview = fals
       }
       case 'cta': return <div className="fp-inner fp-cta">{b.title && <h2>{fill(b.title, p)}</h2>}{b.text && <p>{fill(b.text, p)}</p>}{!closed && button(b)}</div>;
       case 'contact': return <div className="fp-inner fp-contact" id="fp-contacto">{b.title && <h2>{fill(b.title, p)}</h2>}{b.text && <p>{fill(b.text, p)}</p>}
-        {preview ? <div className="fp-form-placeholder">Aquí aparece el formulario de mensaje / visita{b.showWhatsapp && wa ? ' y el botón de WhatsApp' : ''}.</div>
+        {preview ? <div className="fp-form-placeholder">Aquí aparece el formulario de mensaje{b.showWhatsapp && wa ? ' y el botón de WhatsApp' : ''}.</div>
           : closed ? <p>Esta propiedad ya no está disponible.</p>
             : <PropertyContact propertyId={p.id} title={p.title} owner={p.owner} source="fanpage" campaign={campaign} showWhatsapp={!!b.showWhatsapp} onWhatsapp={() => track('CTA', 'whatsapp')} />}</div>;
       case 'share': return <div className="fp-inner">{b.title && <h2>{fill(b.title, p)}</h2>}<ShareButtons path={`/propiedades/${p.slug}/fanpage`} title={p.title} onShare={ch => track('SHARE', ch)} /></div>;

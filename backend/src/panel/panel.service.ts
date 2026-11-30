@@ -160,8 +160,8 @@ export class PanelService {
       payDue: payDue.map((r: any) => ({ id: r.Id, checkIn: dateOnly(r.CheckIn), payBy: addDays(dateOnly(r.CheckIn)!, -1), title: r.Title, guest: r.Guest, remaining: n(r.Remaining) })),
       receipts: receipts.map((r: any) => ({ id: r.Id, reservationId: r.ResId, amount: n(r.Amount), title: r.Title, guest: r.Guest, createdAt: r.CreatedAt })),
       reservations: resv.map((r: any) => ({ id: r.Id, kind: r.Kind, checkIn: dateOnly(r.CheckIn), checkOut: dateOnly(r.CheckOut), guests: r.Guests, total: n(r.Total), title: r.Title, guest: r.Guest })),
-      messages: leads.filter((l: any) => l.Kind !== 'VISIT').map((l: any) => ({ id: l.Id, name: l.Name, title: l.Title })),
-      visits: leads.filter((l: any) => l.Kind === 'VISIT').map((l: any) => ({ id: l.Id, name: l.Name, title: l.Title, visitAt: l.VisitAt })),
+      messages: leads.map((l: any) => ({ id: l.Id, name: l.Name, title: l.Title })),
+      visits: [] as { id: string; name: string; title: string | null; visitAt: string | null }[], // ya no hay visitas: todo llega como mensaje
       drafts: props.filter((p: any) => p.Status === 'DRAFT').map((p: any) => ({ id: p.Id, title: p.Title, missing: missing(p) })),
       rejected: props.filter((p: any) => p.Status === 'REJECTED').map((p: any) => ({ id: p.Id, title: p.Title, note: p.ReviewNote || null })),
       stale: stale.map((r: any) => ({ id: r.Id, title: r.Title, paused: r.Status === 'PAUSED', reason: r.PauseReason || null })),

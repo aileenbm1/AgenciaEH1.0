@@ -80,7 +80,7 @@ export class MailService {
       'Si no esperabas este correo, puedes ignorarlo.');
   }
 
-  /** Aviso al anunciante: llegó un mensaje o una solicitud de visita. */
+  /** Aviso al anunciante: llegó un mensaje (los avisos de visita quedan solo por compatibilidad). */
   sendLeadNotice(to: string, kind: 'MESSAGE' | 'VISIT', property: string, from: string, when?: string) {
     this.send(to, kind === 'VISIT' ? `Solicitud de visita · ${property}` : `Nuevo prospecto · ${property}`,
       kind === 'VISIT' ? 'Te pidieron una visita' : 'Tienes un nuevo prospecto',
@@ -107,7 +107,7 @@ export class MailService {
       approved ? 'Ir a mi panel' : 'Ir a Mi Casa', approved ? '/acceso' : '/', 'Gracias por tu interés en Mi Casa.');
   }
 
-  /** Aviso genérico con botón a una ruta del sitio (reservas, chat, citas). */
+  /** Aviso genérico con botón a una ruta del sitio (reservas, chat). */
   notify(to: string, subject: string, title: string, intro: string, button: string, path: string, footnote = 'Recibes este aviso por tu actividad en Mi Casa.') {
     this.send(to, subject, title, intro, button, path, footnote);
   }

@@ -151,7 +151,7 @@ export const SEED_TEMPLATES: { name: string; description: string; theme: Theme; 
     name: 'Preventa / Desarrollo', description: 'Para desarrolladoras: video, ventajas, precio de lanzamiento y contacto.',
     theme: { primary: '#1F2A44', accent: '#3FA796', background: '#FFFFFF', text: '#2B2F36', font: 'moderna' },
     blocks: [
-      { id: 'hero', type: 'hero', bg: 'dark', title: '{titulo}', subtitle: 'Preventa en {ciudad}', imageUrl: '', buttonText: 'Agenda una cita', target: 'contact' },
+      { id: 'hero', type: 'hero', bg: 'dark', title: '{titulo}', subtitle: 'Preventa en {ciudad}', imageUrl: '', buttonText: 'Quiero informes', target: 'contact' },
       { id: 'video', type: 'video', bg: 'light', title: 'Recorrido', provider: null, videoId: null },
       { id: 'ventajas', type: 'features', bg: 'light', title: 'Por qué invertir aquí', items: ['Plusvalía en la zona', 'Entrega programada', 'Esquemas de pago flexibles'], auto: false },
       { id: 'precio', type: 'price', bg: 'accent', title: 'Precio de lanzamiento', note: 'Precio sujeto a cambio sin previo aviso.', showRent: false },

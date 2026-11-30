@@ -13,7 +13,7 @@ export default function ProfileStats({ team }: { team: boolean }) {
     ['Visitas al perfil', s.profileViews, 'Personas que abrieron tu perfil público'],
     ['Propiedades activas', s.properties.active, `${s.properties.review} en revisión · ${s.properties.total} en total`],
     ['Rentadas / vendidas', s.properties.rented + s.properties.sold, `${s.properties.rented} rentadas · ${s.properties.sold} vendidas`],
-    ['Prospectos (30 días)', s.leads.last30, `${s.leads.total} en total · ${s.leads.visits} visitas · ${s.leads.won} cerrados`],
+    ['Prospectos (30 días)', s.leads.last30, `${s.leads.total} en total · ${s.leads.won} cerrados`],
     ['Reservas por aprobar', s.reservations.pending, `${s.reservations.open} en curso · ${s.reservations.completed} cerradas`],
     ['Fanpages', s.fanpages.views, `visitas · ${s.fanpages.shares} compartidas · ${s.fanpages.cta} clics · ${s.fanpages.leads} prospectos`],
   ];

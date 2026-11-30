@@ -24,7 +24,7 @@ export function PublisherPanel({ user }: { user: SessionUser }) {
     { title: 'Nueva propiedad', text: 'Captura un inmueble. Se guarda como borrador hasta que lo envíes a revisión.', href: '/panel/agente/propiedades#nueva', primary: true },
     { title: 'Mis propiedades', text: total ? `${total} registrada(s). Revisa su estado, envíalas a revisión o elimínalas.` : 'Aquí verás el estado de cada publicación.', href: '/panel/agente/propiedades' },
     { title: 'Reservas y apartados', text: 'Solicitudes de renta y compra en línea: acéptalas, acuerda el pago (transferencia o en persona) y regístralo.', href: '/panel/reservas' },
-    { title: 'Prospectos y visitas', text: isAgency ? 'Mensajes y visitas tuyos y de tus vendedores.' : 'Mensajes y solicitudes de visita de tus propiedades.', href: '/panel/prospectos' },
+    { title: 'Prospectos', text: isAgency ? 'Mensajes tuyos y de tus vendedores.' : 'Mensajes de interesados en tus propiedades.', href: '/panel/prospectos' },
     { title: 'Ver catálogo público', text: 'Así ven los compradores tus propiedades ya publicadas.', href: '/propiedades' },
   ];
 

@@ -11,7 +11,7 @@ type Lead = { id: string; kind: 'MESSAGE' | 'VISIT'; status: string; name: strin
   visitAt?: string | null; createdAt: string; source?: string | null; campaign?: string | null; property: { id: string; title: string; slug: string } | null; assignedTo: { id: string; fullName: string } | null };
 
 export const LEAD_STATUS: Record<string, { label: string; tone: string }> = {
-  NEW: { label: 'Nuevo', tone: 'warn' }, CONTACTED: { label: 'Contactado', tone: 'neutral' }, VISIT_SCHEDULED: { label: 'Visita agendada', tone: 'ok' },
+  NEW: { label: 'Nuevo', tone: 'warn' }, CONTACTED: { label: 'Contactado', tone: 'neutral' }, VISIT_SCHEDULED: { label: 'En seguimiento', tone: 'ok' },
   CLOSED: { label: 'Cerrado', tone: 'ok' }, LOST: { label: 'Perdido', tone: 'bad' },
 };
 const sourceLabel = (s?: string | null) => ({ ficha: 'Ficha', fanpage: 'Fanpage', facebook: 'Facebook', instagram: 'Instagram', whatsapp: 'WhatsApp', tiktok: 'TikTok', email: 'Correo', google: 'Google' } as Record<string, string>)[s || 'ficha'] || s || 'Ficha';
@@ -45,7 +45,7 @@ function LeadCard({ lead, me, onSaved }: { lead: Lead; me: SessionUser; onSaved:
     </div>
     <p className="meta">{lead.email}{lead.phone ? ` · ${lead.phone}` : ''}</p>
     <label className="lead-notes">Notas internas (solo tú las ves)
-      <textarea rows={2} maxLength={1000} value={notes} onChange={e => setNotes(e.target.value)} onBlur={() => notes !== (lead.notes || '') && save({ notes })} placeholder="Ej. Le llamé el lunes, quiere visitar el sábado" />
+      <textarea rows={2} maxLength={1000} value={notes} onChange={e => setNotes(e.target.value)} onBlur={() => notes !== (lead.notes || '') && save({ notes })} placeholder="Ej. Le llamé el lunes, le mandé fotos por WhatsApp" />
     </label>
     {err && <p className="auth-error">{err}</p>}
   </article>;
@@ -63,7 +63,7 @@ function Leads({ user }: { user: SessionUser }) {
   return <main className="page-wrap">
     <Link href={roleHome[user.role]} className="back-link">← Volver a mi panel</Link>
     <div className="page-heading"><span className="eyebrow">SEGUIMIENTO</span><h1>Mensajes de interesados</h1>
-      <p>Mensajes y solicitudes de visita que llegan desde tus propiedades. Cambia el estado conforme avanzas y anota lo importante.</p></div>
+      <p>Mensajes que llegan desde tus propiedades. Cambia el estado conforme avanzas y anota lo importante.</p></div>
     <div className="filterbar admin-filters lead-filters">
       {(user.role === 'AGENCY' || user.role === 'DEVELOPER') && <select value={scope} onChange={e => setScope(e.target.value)}><option value="team">Míos y de mi equipo</option><option value="mine">Solo míos</option></select>}
       {user.role === 'ADMIN' && <select value={scope} onChange={e => setScope(e.target.value)}><option value="all">Todos</option><option value="mine">Solo míos</option></select>}
@@ -73,7 +73,7 @@ function Leads({ user }: { user: SessionUser }) {
     </div>
     {error && <div className="notice" role="alert">{error}</div>}
     {items === null ? <p className="muted">Cargando…</p> : shown.length === 0
-      ? <div className="empty-start">{items.length ? 'No hay prospectos con ese estado.' : 'Aún no tienes prospectos. Cuando alguien te escriba o pida una visita desde una de tus propiedades publicadas, aparecerá aquí y te avisaremos por correo.'}</div>
+      ? <div className="empty-start">{items.length ? 'No hay prospectos con ese estado.' : 'Aún no tienes prospectos. Cuando alguien te escriba desde una de tus propiedades publicadas, aparecerá aquí y te avisaremos por correo.'}</div>
       : <div className="lead-list">{shown.map(l => <LeadCard key={l.id} lead={l} me={user} onSaved={nl => setItems(list => (list || []).map(x => x.id === nl.id ? nl : x))} />)}</div>}
   </main>;
 }

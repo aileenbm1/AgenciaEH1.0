@@ -28,14 +28,8 @@ export class EngagementService {
     const [p] = await this.db.query<any>(`SELECT p.Id, p.Title, p.OwnerId, u.Email AS OwnerEmail FROM Properties p JOIN Users u ON u.Id = p.OwnerId
       WHERE p.Id=? AND p.Status='PUBLISHED' LIMIT 1`, [d.propertyId]);
     if (!p) throw new NotFoundException('Propiedad no encontrada.');
-    const kind = d.kind || 'MESSAGE';
-    let visitAt: Date | null = null;
-    if (kind === 'VISIT') {
-      if (!d.visitAt) throw new BadRequestException('Elige el día y la hora de la visita.');
-      visitAt = new Date(d.visitAt);
-      if (isNaN(visitAt.getTime()) || visitAt.getTime() < Date.now() - 3600000) throw new BadRequestException('Elige una fecha futura para la visita.');
-      if (visitAt.getTime() > Date.now() + 180 * 86400000) throw new BadRequestException('Elige una fecha dentro de los próximos 6 meses.');
-    }
+    // Ya no se agendan visitas: todo contacto llega como mensaje.
+    const kind = 'MESSAGE' as 'MESSAGE' | 'VISIT'; const visitAt = null as Date | null;
     if (kind === 'MESSAGE' && !d.message?.trim()) throw new BadRequestException('Escribe tu mensaje.');
     const id = randomUUID();
     const source = d.source?.toLowerCase() || 'ficha', campaign = d.campaign?.trim().slice(0, 80) || null;

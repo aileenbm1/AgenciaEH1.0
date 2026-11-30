@@ -67,20 +67,7 @@ export class ReservationsService implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
   async reminders() {
     await this.paymentReminders().catch((e) => console.error('[Mi Casa] Recordatorios de pago:', e?.message));
-    const appts = await this.db.query<any>(`SELECT r.Id, r.AppointmentAt, r.AppointmentPlace, p.Title, g.Email AS GuestEmail, o.Email AS OwnerEmail FROM Reservations r
-      JOIN Properties p ON p.Id=r.PropertyId JOIN Users g ON g.Id=r.GuestId JOIN Users o ON o.Id=r.OwnerId
-      WHERE r.Status IN ('APPROVED','DEPOSIT_PAID') AND r.ReminderSentAt IS NULL AND r.AppointmentAt BETWEEN UTC_TIMESTAMP() AND UTC_TIMESTAMP() + INTERVAL 24 HOUR`);
-    for (const a of appts) {
-      const when = fmtWhen(new Date(a.AppointmentAt));
-      for (const to of [a.GuestEmail, a.OwnerEmail]) this.mail.notify(to, `Recordatorio de cita · ${a.Title}`, 'Recordatorio de tu cita', `Tienes una cita para "${a.Title}" el ${when}${a.AppointmentPlace ? ` en ${a.AppointmentPlace}` : ''}. El pago se realiza por transferencia o en persona.`, 'Ver reserva', `/panel/reservas/${a.Id}`);
-      await this.db.execute('UPDATE Reservations SET ReminderSentAt=UTC_TIMESTAMP() WHERE Id=?', [a.Id]);
-    }
-    const checkins = await this.db.query<any>(`SELECT r.Id, r.CheckIn, p.Title, g.Email FROM Reservations r JOIN Properties p ON p.Id=r.PropertyId JOIN Users g ON g.Id=r.GuestId
-      WHERE r.Kind IN ('NIGHTLY','WEEKLY') AND r.Status IN ('APPROVED','DEPOSIT_PAID','COMPLETED') AND r.CheckinReminderAt IS NULL AND r.CheckIn = UTC_DATE() + INTERVAL 1 DAY`);
-    for (const c of checkins) {
-      this.mail.notify(c.Email, `Tu llegada es mañana · ${c.Title}`, 'Tu llegada es mañana', `Te esperamos en "${c.Title}" el ${fmtDay(dateOnly(c.CheckIn)!)}. Revisa los detalles y escribe al anfitrión si lo necesitas.`, 'Ver reserva', `/panel/reservas/${c.Id}`);
-      await this.db.execute('UPDATE Reservations SET CheckinReminderAt=UTC_TIMESTAMP() WHERE Id=?', [c.Id]);
-    }
+    // Ya no hay citas: no se envían recordatorios de cita.
   }
 
   /** Recordatorios de liquidación: 3 días antes de la fecha límite, el día límite, y aviso al anunciante si venció. */
@@ -422,7 +409,7 @@ export class ReservationsService implements OnModuleInit, OnModuleDestroy {
             this.mail.notify(o.Email, `Solicitud no disponible · ${title}`, 'Esas fechas ya no están disponibles', `Las fechas que pediste para "${title}" se reservaron para otra solicitud. Puedes elegir otras fechas.`, 'Ver propiedad', `/propiedades/${r.Slug}`);
           }
         }
-        this.mail.notify(guestEmail, `Solicitud aprobada · ${title}`, '¡Tu solicitud fue aprobada!', `El anunciante aprobó tu ${KIND_LABEL[r.Kind as Kind]} de "${title}".${adv ? ` Para apartar se requiere un anticipo de ${fmtMoney(adv)}, que se paga por transferencia o en persona.` : ''} Acuerden la cita de pago desde el chat de la reserva.`, 'Ver reserva', path);
+        this.mail.notify(guestEmail, `Solicitud aprobada · ${title}`, '¡Tu solicitud fue aprobada!', `El anunciante aprobó tu ${KIND_LABEL[r.Kind as Kind]} de "${title}".${adv ? ` Para apartar se requiere un anticipo de ${fmtMoney(adv)}, que se paga por transferencia o en persona.` : ''} En la reserva ya ves los datos para pagar y puedes contactar al anunciante por WhatsApp, llamada o el chat.`, 'Ver reserva', path);
         break;
       }
       case 'reject': {
@@ -440,21 +427,8 @@ export class ReservationsService implements OnModuleInit, OnModuleDestroy {
         this.mail.notify(isGuest ? ownerEmail : guestEmail, `Reserva cancelada · ${title}`, 'La reserva fue cancelada', `La reserva de "${title}" fue cancelada por ${isGuest ? 'el interesado' : 'el anunciante'}.${paidNow > 0 ? ` Hay ${fmtMoney(paidNow)} pagados: acuerden la devolución según la política de cancelación.` : ''}`, 'Ver reserva', path);
         break;
       }
-      case 'schedule': {
-        manager(); need(['APPROVED', 'DEPOSIT_PAID'].includes(r.Status), 'Primero aprueba la solicitud.');
-        const at = new Date(String(d.appointmentAt || ''));
-        need(!isNaN(at.getTime()) && at.getTime() > Date.now() - 3600000, 'Elige una fecha y hora futura para la cita.');
-        const place = String(d.place || '').trim().slice(0, 250); need(place.length >= 3, 'Indica el lugar de la cita.');
-        await this.db.execute('UPDATE Reservations SET AppointmentAt=?, AppointmentPlace=?, GuestConfirmedAt=NULL, ReminderSentAt=NULL, UpdatedAt=UTC_TIMESTAMP() WHERE Id=?', [at.toISOString().slice(0, 19).replace('T', ' '), place, id]);
-        this.mail.notify(guestEmail, `Cita de pago · ${title}`, 'Se agendó tu cita', `Cita para "${title}" el ${fmtWhen(at)} en ${place}. El pago se realiza por transferencia o en persona. Confirma tu asistencia desde la reserva.`, 'Confirmar cita', path);
-        break;
-      }
-      case 'confirm': {
-        need(isGuest, 'Solo el interesado confirma la cita.'); need(!!r.AppointmentAt, 'Aún no hay cita agendada.');
-        await this.db.execute('UPDATE Reservations SET GuestConfirmedAt=UTC_TIMESTAMP(), UpdatedAt=UTC_TIMESTAMP() WHERE Id=?', [id]);
-        this.mail.notify(ownerEmail, `Cita confirmada · ${title}`, 'El interesado confirmó la cita', `La cita para "${title}" quedó confirmada.`, 'Ver reserva', path);
-        break;
-      }
+      case 'schedule': case 'confirm':
+        throw new BadRequestException('Ya no se agendan citas: acuerden los detalles por el chat, WhatsApp o llamada.');
       case 'deposit':
       case 'payment':
       case 'complete': {

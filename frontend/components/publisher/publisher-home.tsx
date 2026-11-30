@@ -78,7 +78,6 @@ export default function PublisherHome({ user }: { user: SessionUser }) {
         {(p.stale || []).map(x => <Todo key={'st' + x.id} n={1} tone="warn" title={x.paused ? `Pausada ${x.reason === 'inactive' ? 'por inactividad' : 'por fecha programada'}: ${x.title}` : `¿Sigue disponible “${x.title}”?`} detail={x.paused ? 'No se muestra al público. Si sigue disponible, reanúdala con un clic.' : 'Confírmalo; si no, se pausará sola para que el catálogo esté al día.'} href="/panel/agente/propiedades" action={x.paused ? 'Reanudar' : 'Confirmar'} />)}
         {p.rejected.map(r => <Todo key={r.id} n={1} tone="urg" title={`Requiere cambios: ${r.title}`} detail={r.note ? `Qué corregir: ${r.note}` : 'El administrador pidió cambios.'} href="/panel/agente/propiedades" action="Corregir" />)}
         {p.messages.length > 0 && <Todo n={p.messages.length} tone="info" title={p.messages.length === 1 ? 'Mensaje sin responder' : 'Mensajes sin responder'} detail={`${p.messages[0].name}${p.messages[0].title ? ` pregunta por ${p.messages[0].title}` : ''}${p.messages.length > 1 ? ` · ${p.messages.length - 1} más` : ''}`} href="/panel/prospectos" action="Responder" />}
-        {p.visits.length > 0 && <Todo n={p.visits.length} tone="warn" title={p.visits.length === 1 ? 'Visita por confirmar' : 'Visitas por confirmar'} detail={`${p.visits[0].name}${p.visits[0].visitAt ? ` · ${when(p.visits[0].visitAt)}` : ''}${p.visits[0].title ? ` · ${p.visits[0].title}` : ''}`} href="/panel/prospectos" action="Confirmar" />}
         {p.drafts.slice(0, 2).map(d => <Todo key={d.id} n={1} tone="warn" title="Borrador sin terminar" detail={`${d.title}${d.missing.length ? `: falta ${d.missing.join(', ')}` : ': listo para enviar a revisión'}`} href="/panel/agente/propiedades" action={d.missing.length ? 'Completar' : 'Enviar'} />)}
         {total === 0 && <Todo n={null} tone="ok" title="Todo al día" detail="No hay reservas, mensajes ni propiedades pendientes." />}
       </div>}
@@ -89,7 +88,7 @@ export default function PublisherHome({ user }: { user: SessionUser }) {
       <div className="adm-kpis">
         <div className="adm-kpi"><span>VISITAS A {org ? 'LOS PERFILES' : 'TU PERFIL'}</span><b>{p.kpis.profileViews}</b><small>Personas que abrieron {org ? 'los perfiles' : 'tu perfil'}</small></div>
         <div className="adm-kpi"><span>PROPIEDADES PUBLICADAS</span><b>{p.kpis.published}</b><small>{p.kpis.review ? `${p.kpis.review} en revisión · ` : ''}{p.kpis.drafts} borrador{p.kpis.drafts === 1 ? '' : 'es'}</small></div>
-        <div className="adm-kpi"><span>MENSAJES (30 DÍAS)</span><b>{p.kpis.leads30}</b><small>{p.kpis.visits30} visita{p.kpis.visits30 === 1 ? '' : 's'} agendada{p.kpis.visits30 === 1 ? '' : 's'}</small></div>
+        <div className="adm-kpi"><span>MENSAJES (30 DÍAS)</span><b>{p.kpis.leads30}</b><small>De interesados en tus propiedades</small></div>
         <div className="adm-kpi"><span>RESERVAS ACTIVAS</span><b>{p.kpis.activeReservations}</b><small>{mxn(p.kpis.collectedMonth)} cobrados este mes</small></div>
       </div>
     </section>}

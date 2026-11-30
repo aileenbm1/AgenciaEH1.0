@@ -50,7 +50,7 @@ export default function BuyerHome({ user }: { user: SessionUser }) {
       <Link className="adm-card bq primary" href="/propiedades"><span className="bq-ic"><Search size={20} aria-hidden /></span><b>Buscar propiedades</b><small>Renta por noche, por mes o compra</small></Link>
       <a className="adm-card bq" href="#favoritos"><span className="bq-ic"><Heart size={20} aria-hidden /></span><b>Mis favoritos · {counts.favs}</b><small>Las que guardaste</small></a>
       <a className="adm-card bq" href="#busquedas"><span className="bq-ic"><BellRing size={20} aria-hidden /></span><b>Avisos · {counts.searches}</b><small>Te avisamos de propiedades nuevas</small></a>
-      <a className="adm-card bq" href="#solicitudes"><span className="bq-ic"><MessageCircle size={20} aria-hidden /></span><b>Mensajes y visitas · {counts.sent}</b><small>{counts.visits ? `${counts.visits} visita${counts.visits === 1 ? '' : 's'} confirmada${counts.visits === 1 ? '' : 's'}` : 'En qué va cada solicitud'}</small></a>
+      <a className="adm-card bq" href="#solicitudes"><span className="bq-ic"><MessageCircle size={20} aria-hidden /></span><b>Mis mensajes · {counts.sent}</b><small>En qué va cada mensaje</small></a>
     </div></section>
 
     <MyWatches />

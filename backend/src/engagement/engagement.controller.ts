@@ -10,7 +10,7 @@ import { AgentsService } from './agents.service';
 @Controller('leads')
 export class LeadsController {
   constructor(private readonly svc: EngagementService, private readonly jwt: JwtService) {}
-  /** Público: contacto o solicitud de visita desde la ficha. Si hay sesión, se liga al usuario. */
+  /** Público: mensaje de contacto desde la ficha. Si hay sesión, se liga al usuario. */
   @Post() async create(@Req() r: any, @Body() d: CreateLeadDto) {
     let userId: string | undefined;
     const h = r.headers.authorization as string | undefined;

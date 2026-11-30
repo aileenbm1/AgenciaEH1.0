@@ -40,7 +40,7 @@ export default function HowItWorksContent() {
       <details><summary>¿Por qué mi propiedad no aparece en el catálogo?</summary><p>Solo se muestran las propiedades aprobadas. Revisa su estado en “Mis propiedades”: si está en borrador, envíala a revisión; si fue rechazada, corrígela y reenvíala.</p></details>
       <details><summary>¿Necesito cuenta para buscar propiedades?</summary><p>No. El catálogo, compartir y escribir al asesor son públicos. Para guardar favoritos, búsquedas y reservar sí se necesita cuenta.</p></details>
       <details><summary>¿Quién crea las cuentas?</summary><p>Solo los compradores/inquilinos se registran solos. Las cuentas de agentes, agencias, desarrolladoras y administradores las crea únicamente el administrador.</p></details>
-      <details><summary>¿Cómo funciona rentar o apartar?</summary><p>Todo es en línea: solicitud, aprobación, chat, documentos y cita. Solo el pago es fuera de la plataforma, por transferencia o en persona; el agente, la agencia o el administrador acepta la solicitud y registra el pago.</p></details>
+      <details><summary>¿Cómo funciona rentar o apartar?</summary><p>Todo es en línea: solicitud, aprobación, chat y documentos. Solo el pago es fuera de la plataforma, por transferencia o en persona; el agente, la agencia o el administrador acepta la solicitud y registra el pago.</p></details>
       <details><summary>¿Cuánto cuesta anunciar?</summary><p>Usar Mi Casa no tiene costo: registrarte, publicar y recibir reservas es gratis.</p></details>
     </section>
   </main>;

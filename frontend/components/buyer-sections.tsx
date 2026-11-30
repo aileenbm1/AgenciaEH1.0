@@ -7,7 +7,7 @@ import { mxn, priceText } from '@/lib/data';
 type Fav = { id: string; slug: string; title: string; operation: 'RENT' | 'SALE'; price: number | string; priceMode?: string; priceSuffix?: string | null; municipality: string; neighborhood?: string | null; available: boolean; images: { url: string }[] };
 type Search = { id: string; name: string; query: Record<string, string>; alerts: boolean; lastNotifiedAt?: string | null };
 type Sent = { id: string; kind: 'MESSAGE' | 'VISIT'; status: string; visitAt?: string | null; createdAt: string; property: { title: string; slug: string } | null; assignedTo: { fullName: string } | null };
-const STATUS: Record<string, string> = { NEW: 'Enviada', CONTACTED: 'El asesor te contactó', VISIT_SCHEDULED: 'Visita confirmada', CLOSED: 'Cerrada', LOST: 'Cerrada' };
+const STATUS: Record<string, string> = { NEW: 'Enviada', CONTACTED: 'El asesor te contactó', VISIT_SCHEDULED: 'En seguimiento', CLOSED: 'Cerrada', LOST: 'Cerrada' };
 const LABELS: Record<string, string> = { operation: '', municipality: '', propertyType: '', minPrice: 'desde', maxPrice: 'hasta', bedrooms: 'recámaras', search: '', neighborhood: '' };
 const describe = (q: Record<string, string>) => Object.entries(q).map(([k, v]) => k === 'operation' ? (v === 'RENT' ? 'Renta' : 'Venta') : k.endsWith('Price') ? `${LABELS[k]} ${mxn(Number(v))}` : k === 'bedrooms' ? `${v}+ ${LABELS[k]}` : v).join(' · ');
 const fmt = (iso?: string | null) => iso ? new Date(iso).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : '';
@@ -52,8 +52,8 @@ export default function BuyerSections() {
           </tr>)}</tbody></table></div>}
     </section>
     <section id="solicitudes" className="admin-section">
-      <h2 className="panel-subtitle">Mis mensajes y visitas {sent && <em className="count">{sent.length}</em>}</h2>
-      {sent === null ? <p className="muted">Cargando…</p> : sent.length === 0 ? <div className="empty-start">Cuando escribas a un asesor o pidas una visita desde una propiedad, aquí verás en qué va.</div>
+      <h2 className="panel-subtitle">Mis mensajes {sent && <em className="count">{sent.length}</em>}</h2>
+      {sent === null ? <p className="muted">Cargando…</p> : sent.length === 0 ? <div className="empty-start">Cuando escribas a un asesor desde una propiedad, aquí verás en qué va.</div>
         : <div className="table-wrap"><table className="admin-table">
           <thead><tr><th>Propiedad</th><th>Tipo</th><th>Estado</th></tr></thead>
           <tbody>{sent.map(l => <tr key={l.id}>

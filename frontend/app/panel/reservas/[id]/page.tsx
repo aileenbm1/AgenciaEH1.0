@@ -18,13 +18,12 @@ type Detail = ResRow & {
   payTo: { bank: string | null; clabe: string; holder: string | null; notes: string | null; reference: string } | null;
 };
 const DOC_KINDS = ['Identificación', 'Comprobante de ingresos', 'Comprobante de domicilio', 'Contrato', 'Comprobante de pago', 'Otro'];
-const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 function ReservationDetail({ user }: { user: SessionUser }) {
   const { id } = useParams<{ id: string }>();
   const [r, setR] = useState<Detail | null>(null);
   const [error, setError] = useState(''); const [ok, setOk] = useState(''); const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState<'' | 'approve' | 'reject' | 'schedule' | 'payment' | 'cancel'>('');
+  const [form, setForm] = useState<'' | 'approve' | 'reject' | 'payment' | 'cancel'>('');
   const [f, setF] = useState<Record<string, string>>({});
   const [text, setText] = useState(''); const [docKind, setDocKind] = useState(DOC_KINDS[0]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -46,10 +45,9 @@ function ReservationDetail({ user }: { user: SessionUser }) {
   const act = (action: string, extra: Record<string, unknown>, done: string) => run(() => authJson<Detail>(`/reservations/${id}`, { method: 'PATCH', body: JSON.stringify({ action, ...extra }) }), done);
   function submitForm(e: FormEvent) {
     e.preventDefault();
-    if (form === 'approve') act('approve', { advanceRequired: f.advance ? Number(f.advance) : undefined, note: f.note }, 'Solicitud aprobada. Agenda la cita de pago.');
+    if (form === 'approve') act('approve', { advanceRequired: f.advance ? Number(f.advance) : undefined, note: f.note }, 'Solicitud aprobada. El interesado ya ve tus datos para pagar.');
     if (form === 'reject') act('reject', { note: f.note }, 'Solicitud rechazada.');
     if (form === 'cancel') act('cancel', { note: f.note }, 'Reserva cancelada.');
-    if (form === 'schedule') act('schedule', { appointmentAt: new Date(f.at).toISOString(), place: f.place }, 'Cita agendada; avisamos por correo.');
     if (form === 'payment') {
       const amount = Number(f.amount), done = amount >= (r?.remaining || 0) - 0.005;
       act('payment', { amount, method: f.method || 'CASH', notes: f.notes }, done ? '¡Pago completo! La reserva quedó liquidada.' : `Abono registrado. Falta ${mxn((r?.remaining || 0) - amount)}.`);
@@ -98,8 +96,6 @@ function ReservationDetail({ user }: { user: SessionUser }) {
   const steps = [
     { t: 'Solicitada', done: true, at: fmtWhen(r.createdAt) },
     { t: 'Aprobada', done: ['APPROVED', 'DEPOSIT_PAID', 'COMPLETED'].includes(r.status) },
-    { t: 'Cita de pago', done: !!r.appointmentAt, at: r.appointmentAt ? fmtWhen(r.appointmentAt) : undefined },
-    { t: 'Apartada (anticipo)', done: r.paid > 0, at: r.advancePaidAt ? fmtWhen(r.advancePaidAt) : undefined },
     { t: 'Pagada / cerrada', done: r.status === 'COMPLETED', at: r.paidAt ? fmtWhen(r.paidAt) : undefined },
   ];
   const other = isGuest ? r.owner : r.guest;
@@ -153,7 +149,7 @@ function ReservationDetail({ user }: { user: SessionUser }) {
           {isGuest && ['APPROVED', 'DEPOSIT_PAID'].includes(r.status) && r.remaining > 0 && <div className="howpay">
             <b>Cómo pagar</b>
             {r.payTo ? <PayTo r={r} copy={copy} />
-              : <><p className="muted">El anunciante aún no captura sus datos bancarios. Pídeselos por WhatsApp, llamada, mensaje o el chat (también puedes pagar en efectivo en la cita de pago).</p>
+              : <><p className="muted">El anunciante aún no captura sus datos bancarios. Pídeselos por WhatsApp, llamada, mensaje o el chat.</p>
                 <ContactButtons compact phone={r.owner.phone} text={`Hola ${r.owner.fullName.split(' ')[0]}, ¿me compartes tus datos para pagar la reserva de "${r.property.title}"?`} /></>}
             {r.paid <= 0 && r.advanceRequired != null && <p className="muted">Para apartar paga al menos el anticipo de <b>{mxn(r.advanceRequired)}</b>.</p>}
             {r.payDue?.overdue ? <p className="pay-due over">Ya pasó la fecha para pagar. Escribe a {r.owner.fullName.split(' ')[0]} por el chat para ver si aún puedes liquidar o reprogramar.</p> : <form className="receipt-form" onSubmit={uploadReceipt}>
@@ -202,13 +198,6 @@ function ReservationDetail({ user }: { user: SessionUser }) {
         </section>
 
         {r.rules && r.kind !== 'SALE' && <section className="dashboard-card house-rules"><h3>Reglas de la casa</h3><ul>{r.rules.split(/\n+/).map(x => x.trim()).filter(Boolean).map((x, i) => <li key={i}>{x}</li>)}</ul></section>}
-        <section className="dashboard-card"><h3>Cita de pago</h3>
-          {r.appointmentAt ? <p><b>{fmtWhen(r.appointmentAt)}</b><br />{r.appointmentPlace}<br />
-            {r.guestConfirmedAt ? <i className="status-pill ok">Confirmada por el interesado</i> : <i className="status-pill warn">Falta confirmar</i>}</p>
-            : <p className="muted">{r.status === 'PENDING' ? 'Se agenda cuando la solicitud se apruebe.' : 'Aún no hay cita agendada.'}</p>}
-          {isGuest && r.appointmentAt && !r.guestConfirmedAt && open && <button className="button button-navy" disabled={busy} onClick={() => act('confirm', {}, 'Confirmaste la cita.')}>Confirmar asistencia</button>}
-        </section>
-
         <section className="dashboard-card"><h3>{isGuest ? 'Anunciante' : 'Interesado'}</h3>
           <p><b>{other.fullName}</b>{other.email && <><br /><span className="muted small">{other.email}</span></>}</p>
           <ContactButtons phone={other.phone} email={other.email} subject={`Reserva · ${r.property.title}`}
@@ -220,7 +209,6 @@ function ReservationDetail({ user }: { user: SessionUser }) {
         {(isManager || (isGuest && open)) && <section className="dashboard-card"><h3>Acciones</h3>
           <div className="property-actions">
             {isManager && r.status === 'PENDING' && <><button className="button button-navy" onClick={() => setForm('approve')}>Aprobar</button><button className="button button-outline" onClick={() => setForm('reject')}>Rechazar</button></>}
-            {isManager && ['APPROVED', 'DEPOSIT_PAID'].includes(r.status) && <button className="button button-outline" onClick={() => { setForm('schedule'); setF({ at: r.appointmentAt ? localInput(new Date(r.appointmentAt)) : '', place: r.appointmentPlace || '' }); }}>{r.appointmentAt ? 'Cambiar cita' : 'Agendar cita de pago'}</button>}
             {isManager && r.status === 'APPROVED' && <button className="button button-ghost" onClick={() => setForm('reject')}>Rechazar</button>}
             {open && (isManager || r.cancel.guestCanCancel) && <button className="button button-ghost" onClick={() => setForm('cancel')}>Cancelar reserva</button>}
           </div>
@@ -231,8 +219,6 @@ function ReservationDetail({ user }: { user: SessionUser }) {
             {form === 'approve' && <><label>Anticipo para apartar (opcional, MXN)<input type="number" min="1" value={f.advance || ''} onChange={e => setF({ ...f, advance: e.target.value })} /></label>
               <label className="wide">Nota para el interesado (opcional)<textarea rows={2} value={f.note || ''} onChange={e => setF({ ...f, note: e.target.value })} /></label></>}
             {(form === 'reject' || form === 'cancel') && <label className="wide">Motivo (opcional)<textarea rows={2} value={f.note || ''} onChange={e => setF({ ...f, note: e.target.value })} /></label>}
-            {form === 'schedule' && <><label>Fecha y hora<input type="datetime-local" required value={f.at || ''} onChange={e => setF({ ...f, at: e.target.value })} /></label>
-              <label>Lugar<input required minLength={3} maxLength={250} value={f.place || ''} onChange={e => setF({ ...f, place: e.target.value })} placeholder="Oficina, la propiedad, notaría…" /></label></>}
             <div className="wide property-actions"><button className="button button-navy" disabled={busy}>{busy ? 'Guardando…' : 'Confirmar'}</button><button type="button" className="inline-link" onClick={() => setForm('')}>Cerrar</button></div>
           </form>}
           {r.cancellationPolicy && <details><summary>Política de cancelación</summary><p>{r.cancellationPolicy}</p></details>}
@@ -242,7 +228,7 @@ function ReservationDetail({ user }: { user: SessionUser }) {
       <div>
         <section className="dashboard-card chat" id="chat"><h3>Chat de la reserva</h3>
           <div className="chat-log" aria-live="polite">
-            {r.messages.length === 0 && <p className="muted">Escribe para acordar detalles, documentos y la cita de pago.</p>}
+            {r.messages.length === 0 && <p className="muted">Escribe para acordar detalles, documentos y el pago.</p>}
             {r.messages.map(m => <div key={m.id} className={`chat-msg${m.mine ? ' mine' : ''}`}><small>{m.mine ? 'Tú' : m.fullName} · {fmtWhen(m.createdAt)}</small><p>{m.body}</p></div>)}
             <div ref={chatEnd} />
           </div>
