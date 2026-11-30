@@ -54,7 +54,7 @@ export class PropertiesService implements OnModuleInit {
   private publicView<T extends { latitude: number | null; longitude: number | null; showExactLocation: boolean }>(p: T): T {
     const q: any = this.publicLocation(p);
     const out = q.priceMode === 'HIDE' ? { ...q, price: 0, rentPrice: null } : q;
-    delete out.pauseReason; delete out.publishAt; delete out.hideAt; delete out.confirmedAt;
+    delete out.pauseReason; delete out.publishAt; delete out.hideAt; delete out.confirmedAt; delete out.reviewNote; delete out.ownerId;
     return out;
   }
 
@@ -224,7 +224,7 @@ export class PropertiesService implements OnModuleInit {
     // Contacto público del anunciante (nombre, teléfono para WhatsApp y agencia). El correo no se publica: los mensajes llegan por el formulario.
     const [o] = await this.db.query<any>(`SELECT u.FullName,u.Role,ap.Slug AS AgentSlug,ap.PhotoUrl AS AgentPhoto,COALESCE(u.Phone,ap.Phone,own.Phone,ag.Phone) AS Phone,COALESCE(own.Name,ag.Name) AS AgencyName,COALESCE(own.Slug,ag.Slug) AS AgencySlug
       FROM Users u LEFT JOIN AgentProfiles ap ON ap.UserId=u.Id LEFT JOIN AgencyProfiles ag ON ag.Id=ap.AgencyId LEFT JOIN AgencyProfiles own ON own.UserId=u.Id WHERE u.Id=? LIMIT 1`, [items[0].ownerId]);
-    const { ownerId, ...pub } = exactLocation ? items[0] : this.publicView(items[0]);
+    const { ownerId, reviewNote, pauseReason, publishAt, hideAt, confirmedAt, ...pub } = (exactLocation ? items[0] : this.publicView(items[0])) as any;
     const fields = (await this.fields.list()).map((f) => ({ key: f.key, label: f.label, type: f.type }));
     return {
       ...pub, customFields: fields,

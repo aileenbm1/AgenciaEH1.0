@@ -35,10 +35,15 @@ export default function PropertyContact({ propertyId, title, owner, source, camp
 
   const wa = owner?.phone ? `https://wa.me/${waNumber(owner.phone)}?text=${encodeURIComponent(`Hola, vi "${title}" en Mi Casa y me interesa.`)}` : null;
   return <div className="agent-box contact-box">
-    <b>{owner?.fullName || 'Mi Casa'}</b>
-    <small>{owner?.role === 'AGENCY' ? 'Agencia inmobiliaria' : owner?.role === 'DEVELOPER' ? 'Desarrolladora' : 'Asesor inmobiliario'}{owner?.agency && owner.role !== 'AGENCY' && owner.role !== 'DEVELOPER' ? <> · <Link href={`/agencias/${owner.agency.slug}`}>{owner.agency.name}</Link></> : null}</small>
-    {owner?.agency && (owner.role === 'AGENCY' || owner.role === 'DEVELOPER') && <Link className="small-link" href={`/agencias/${owner.agency.slug}`}>Ver perfil →</Link>}
-    {owner?.agent && <Link className="small-link" href={`/asesores/${owner.agent.slug}`}>Ver perfil del asesor →</Link>}
+    <div className="cb-head">
+      <span className="cb-avatar" aria-hidden>{owner?.agent?.photoUrl ? <img src={owner.agent.photoUrl} alt="" /> : (owner?.fullName || 'Mi Casa').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</span>
+      <div>
+        <b>{owner?.fullName || 'Mi Casa'}</b>
+        <small>{owner?.role === 'AGENCY' ? 'Agencia inmobiliaria' : owner?.role === 'DEVELOPER' ? 'Desarrolladora' : 'Asesor inmobiliario'}{owner?.agency && owner.role !== 'AGENCY' && owner.role !== 'DEVELOPER' ? <> · <Link href={`/agencias/${owner.agency.slug}`}>{owner.agency.name}</Link></> : null}</small>
+        {owner?.agency && (owner.role === 'AGENCY' || owner.role === 'DEVELOPER') && <Link className="small-link" href={`/agencias/${owner.agency.slug}`}>Ver perfil →</Link>}
+        {owner?.agent && <Link className="small-link" href={`/asesores/${owner.agent.slug}`}>Ver perfil del asesor →</Link>}
+      </div>
+    </div>
     {wa && showWhatsapp && <a className="button button-navy full" onClick={onWhatsapp} href={wa} target="_blank" rel="noopener noreferrer">Contactar por WhatsApp</a>}
 
     {ok ? <div className="notice ok" role="status">{ok}</div> : <form onSubmit={send} className="contact-form">
