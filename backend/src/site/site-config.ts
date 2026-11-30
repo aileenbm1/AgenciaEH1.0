@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { DEMO_PATH_RE, MEDIA_PATH_RE } from '../uploads/media';
+import { DEMO_PATH_RE, MEDIA_PATH_RE, VIDEO_PATH_RE } from '../uploads/media';
 import { videoId } from '../fanpages/fanpage-blocks';
 
 /**
@@ -127,10 +127,13 @@ export function cleanSiteBlocks(list: unknown, page: string): SiteBlock[] {
         return { ...base, ...head, images, names, ...cleanGalleryOptions(b) };
       }
       case 'video': {
-        const url = str(b.url, 300);
-        const v = videoId(url);
-        if (url && !v) throw new BadRequestException(`El video de ${where} debe ser un enlace de YouTube o Vimeo.`);
-        return { ...base, ...head, provider: v?.provider || null, videoId: v?.id || null };
+        const fileUrl = str(b.fileUrl, 500);
+        if (fileUrl && !VIDEO_PATH_RE.test(fileUrl)) throw new BadRequestException(`El video subido de ${where} no es válido.`);
+        const url = fileUrl ? '' : str(b.url, 300);
+        const v = url ? videoId(url) : null;
+        if (url && !v) throw new BadRequestException(`El video de ${where} debe ser un enlace de YouTube o Vimeo, o un video subido.`);
+        const keepId = !url && !fileUrl && typeof b.videoId === 'string' && /^[\w-]{6,20}$/.test(b.videoId) ? { provider: b.provider === 'vimeo' ? 'vimeo' : 'youtube', videoId: b.videoId } : null;
+        return { ...base, ...head, provider: v?.provider || keepId?.provider || null, videoId: v?.id || keepId?.videoId || null, fileUrl: fileUrl || null };
       }
       case 'contact':
         return { ...base, ...head, showEmail: bool(b.showEmail, true), showWhatsapp: bool(b.showWhatsapp, true), emailText: str(b.emailText, 50), whatsappText: str(b.whatsappText, 50),

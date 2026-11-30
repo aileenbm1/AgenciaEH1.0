@@ -1,5 +1,6 @@
 "use client";
 import { mxn } from '@/lib/data';
+import VideoField from '@/components/video-field';
 import { FormEvent, useEffect, useState } from 'react';
 import { authJson } from '@/lib/auth';
 import { CATEGORIES, categoryFor, MUNICIPALITIES, PROPERTY_TYPES } from '@/lib/roles';
@@ -8,7 +9,7 @@ import PhotoUploader, { Photo } from './photo-uploader';
 import LocationPicker from './location-picker';
 
 export type EditableProperty = {
-  id: string; title: string; description?: string | null; operation: 'RENT' | 'SALE' | 'BOTH'; price: number | string; rentPrice?: number | string | null; priceMode?: 'SHOW' | 'FROM' | 'HIDE'; priceSuffix?: string | null;
+  id: string; title: string; description?: string | null; operation: 'RENT' | 'SALE' | 'BOTH'; price: number | string; rentPrice?: number | string | null; priceMode?: 'SHOW' | 'FROM' | 'HIDE'; priceSuffix?: string | null; videoUrl?: string | null;
   category?: string | null; municipality: string; neighborhood?: string | null; propertyType: string; bedrooms?: number | null; bathrooms?: number | null;
   landArea?: number | string | null; builtArea?: number | string | null; availableFrom?: string | null; status: string;
   latitude?: number | null; longitude?: number | null; showExactLocation?: boolean; ownerId?: string;
@@ -35,6 +36,7 @@ export default function PropertyForm({ property, onDone, onCancel, admin = false
   useEffect(() => { if (admin) authJson<{ id: string; role: string; name: string; agency: string | null }[]>('/users/publishers').then(setOwners).catch(() => {}); }, [admin]);
   const [form, setForm] = useState(property ? toForm(property) : blank);
   const [photos, setPhotos] = useState<Photo[]>(property ? property.images.map(i => ({ url: i.url, label: i.label || '' })) : []);
+  const [video, setVideo] = useState(property?.videoUrl || '');
   const [custom, setCustom] = useState<Record<string, string>>(property?.custom || {});
   const [fields, setFields] = useState<CustomField[]>([]);
   const [loc, setLoc] = useState({ latitude: property?.latitude ?? null, longitude: property?.longitude ?? null, showExactLocation: !!property?.showExactLocation });
@@ -60,7 +62,7 @@ export default function PropertyForm({ property, onDone, onCancel, admin = false
       municipality: form.municipality, neighborhood: form.neighborhood, propertyType: form.propertyType,
       bedrooms: num(form.bedrooms), bathrooms: num(form.bathrooms), landArea: num(form.landArea), builtArea: num(form.builtArea),
       availableFrom: (isRent || both) && form.availableFrom ? form.availableFrom : undefined,
-      images: photos.map(p => p.url), imageLabels: photos.map(p => p.label || ''), custom, ...loc, ...(admin ? { ownerId } : {}),
+      images: photos.map(p => p.url), imageLabels: photos.map(p => p.label || ''), videoUrl: video || null, custom, ...loc, ...(admin ? { ownerId } : {}),
     };
     try {
       const saved = await authJson<{ id: string }>(property ? `/properties/${property.id}` : '/properties', { method: property ? 'PATCH' : 'POST', body: JSON.stringify(payload) });
@@ -117,6 +119,7 @@ export default function PropertyForm({ property, onDone, onCancel, admin = false
     </div>
     <LocationPicker value={loc} onChange={setLoc} hint={[form.neighborhood, form.municipality, 'Guanajuato'].filter(Boolean).join(', ')} />
     <PhotoUploader value={photos} onChange={setPhotos} onBusyChange={setUploading} />
+    <div className="form-video"><VideoField value={video} onChange={setVideo} label="Video o recorrido de la propiedad (opcional)" /></div>
     {(isRent || both) && <small className="muted">Las rentas se reservan <b>en línea</b>: por mes con la renta mensual y, si pones precio, también por noche y por semana. El pago es por transferencia o en efectivo. Temporadas, mínimos y fechas bloqueadas se ajustan en “Reservas y calendario”.</small>}
     <small className="muted">Para enviar a revisión se necesitan: superficie, al menos una foto{fields.some(f => f.required) ? ' y los campos marcados con *' : ''}. Etiqueta una foto como <b>Plano</b> para mostrarla en la sección "Plano de planta".</small>
     {error && <div className="notice" role="alert">{error}</div>}

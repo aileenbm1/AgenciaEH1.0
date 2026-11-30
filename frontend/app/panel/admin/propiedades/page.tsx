@@ -5,6 +5,7 @@ import ProtectedPanel from '@/components/protected-panel';
 import AdminShell from '@/components/admin/admin-shell';
 import ModerationQueue from '@/components/admin/moderation-queue';
 import ExpirySettings from '@/components/admin/expiry-settings';
+import VideoSettings from '@/components/admin/video-settings';
 
 export default function Page() {
   return <ProtectedPanel allowed={['ADMIN']}>{user => <AdminShell user={user} active="propiedades">
@@ -17,5 +18,6 @@ export default function Page() {
       <Link className="button button-outline" href="/panel/agente/propiedades">Abrir la lista completa</Link>
     </div></section>
     <ExpirySettings />
+    <VideoSettings />
   </AdminShell>}</ProtectedPanel>;
 }

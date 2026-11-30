@@ -1506,3 +1506,12 @@ button.session-chip{font:inherit;cursor:pointer;color:inherit}
 .er-menu{position:absolute;left:0;top:calc(100% + 6px);z-index:40;min-width:250px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(15,23,42,.16);padding:6px;display:grid}
 .er-menu a,.er-menu button{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;font:500 14px var(--font-body);color:var(--navy);text-decoration:none;border:0;background:none;cursor:pointer;text-align:left;overflow-wrap:anywhere}
 .er-menu a:hover,.er-menu button:hover{background:var(--surface,#f3f1ec)}
+
+/* Videos */
+.vp-file video{width:100%;max-height:70vh;border-radius:12px;background:#000;display:block}
+.vf{display:grid;gap:8px}
+.vf-tabs{display:flex;gap:6px;flex-wrap:wrap}.vf-tabs button{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:500 13px var(--font-body);cursor:pointer;color:var(--navy)}.vf-tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.vf-progress{position:relative;height:34px;border-radius:8px;background:var(--surface,#f3f1ec);overflow:hidden}.vf-progress i{position:absolute;inset:0 auto 0 0;background:var(--gold);transition:width .2s}.vf-progress span{position:relative;display:grid;place-items:center;height:100%;font-size:13px;font-weight:600}
+.vf-preview{display:grid;gap:6px;max-width:520px}
+.inline-link.red{color:#b42318}
+.form-video{margin:14px 0}.detail-video .vp{margin-top:6px}

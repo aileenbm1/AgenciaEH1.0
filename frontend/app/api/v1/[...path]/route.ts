@@ -9,8 +9,10 @@ import { ApiStatus, apiReady, callApi, embeddedStatus } from '@/lib/api-transpor
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const FORWARD_REQUEST_HEADERS = ['authorization', 'content-type', 'cookie', 'accept', 'accept-language', 'user-agent', 'x-forwarded-for'];
-const FORWARD_RESPONSE_HEADERS = ['content-type', 'cache-control', 'location', 'content-disposition'];
+const FORWARD_REQUEST_HEADERS = ['authorization', 'content-type', 'cookie', 'accept', 'accept-language', 'user-agent', 'x-forwarded-for', 'range', 'if-range', 'if-none-match', 'if-modified-since'];
+const FORWARD_RESPONSE_HEADERS = ['content-type', 'cache-control', 'location', 'content-disposition', 'content-range', 'accept-ranges', 'etag', 'last-modified'];
+/** Videos: se piden por partes de 4 MB para no cargar archivos grandes completos en memoria (y para que iPhone los reproduzca). */
+const CHUNK = 4 * 1024 * 1024;
 
 function unavailable(status?: ApiStatus, detail?: string) {
   return Response.json(
@@ -33,6 +35,11 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
     if (value) headers[name] = value;
   }
   const hasBody = !['GET', 'HEAD'].includes(req.method);
+  if (path[0] === 'media' && /\.(mp4|webm|mov)$/i.test(path[path.length - 1] || '')) {
+    const m = /^bytes=(\d+)-(\d*)$/.exec(headers.range || '');
+    if (m) { const start = Number(m[1]), end = m[2] ? Math.min(Number(m[2]), start + CHUNK - 1) : start + CHUNK - 1; headers.range = `bytes=${start}-${end}`; }
+    else if (!headers.range) headers.range = `bytes=0-${CHUNK - 1}`;
+  }
 
   let upstream;
   try {
@@ -40,6 +47,7 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
       method: req.method,
       headers,
       body: hasBody ? Buffer.from(await req.arrayBuffer()) : undefined,
+      timeoutMs: (headers['content-type'] || '').startsWith('multipart/') ? 180000 : undefined,
     });
   } catch (err: any) {
     const detail = [err?.code, err?.message].filter(Boolean).join(': ');

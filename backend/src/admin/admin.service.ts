@@ -210,7 +210,8 @@ export class AdminService {
       const [a] = await this.db.query<any>("SELECT COUNT(*) AS n FROM Users WHERE Role='ADMIN' AND IsActive=1 AND Id<>?", [id]);
       if (Number(a.n) === 0) throw new BadRequestException('Debe quedar al menos un administrador activo.');
     }
-    const images = (await this.db.query<any>('SELECT i.Url FROM PropertyImages i JOIN Properties p ON p.Id=i.PropertyId WHERE p.OwnerId=?', [id])).map((r) => r.Url as string);
+    const images = [...(await this.db.query<any>('SELECT i.Url FROM PropertyImages i JOIN Properties p ON p.Id=i.PropertyId WHERE p.OwnerId=?', [id])).map((r) => r.Url as string),
+      ...(await this.db.query<any>('SELECT VideoUrl AS Url FROM Properties WHERE OwnerId=? AND VideoUrl IS NOT NULL', [id])).map((r) => r.Url as string)];
     const [counts] = await this.db.query<any>('SELECT (SELECT COUNT(*) FROM Properties WHERE OwnerId=?) AS props, (SELECT COUNT(*) FROM Payments WHERE UserId=?) AS pays', [id, id]);
     await this.db.transaction(async (tx) => {
       await this.db.execute('UPDATE Payments SET RecordedById=? WHERE RecordedById=?', [adminId, id], tx);

@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS Properties (
   AvailableFrom DATE NULL,
   PriceMode VARCHAR(6) NOT NULL DEFAULT 'SHOW',
   PriceSuffix VARCHAR(40) NULL,
+  VideoUrl VARCHAR(500) NULL,
   PauseReason VARCHAR(10) NULL,
   PublishAt DATETIME NULL,
   HideAt DATETIME NULL,

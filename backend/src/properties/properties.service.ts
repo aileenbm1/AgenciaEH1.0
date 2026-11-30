@@ -2,7 +2,8 @@ import { WatchesService } from '../watches/watches.service';
 import { MailService } from '../mail/mail.service';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { removeMedia } from '../uploads/media';
+import { removeMedia, VIDEO_PATH_RE } from '../uploads/media';
+import { videoId } from '../fanpages/fanpage-blocks';
 import { PUBLISHER_ROLES } from '../auth/roles.decorator';
 import { EngagementService } from '../engagement/engagement.service';
 import { DatabaseService, Queryable } from '../database/database.service';
@@ -69,6 +70,16 @@ export class PropertiesService implements OnModuleInit {
     return String(v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
   }
 
+  /** Video: solo un video subido al sitio o un enlace de YouTube/Vimeo (se guarda normalizado). */
+  private cleanVideo(v: unknown): string | null {
+    const s = typeof v === 'string' ? v.trim() : '';
+    if (!s) return null;
+    if (VIDEO_PATH_RE.test(s)) return s;
+    const id = videoId(s);
+    if (!id) throw new BadRequestException('El video debe ser un enlace de YouTube o Vimeo, o un video subido al sitio.');
+    return id.provider === 'vimeo' ? `https://vimeo.com/${id.id}` : `https://youtu.be/${id.id}`;
+  }
+
   private async logEvent(propertyId: string, userId: string | null, kind: string, note?: string | null) {
     await this.db.execute('INSERT INTO PropertyEvents (Id, PropertyId, UserId, Kind, Note) VALUES (?,?,?,?,?)', [randomUUID(), propertyId, userId, kind, note ? String(note).slice(0, 300) : null]).catch(() => {});
   }
@@ -84,7 +95,7 @@ export class PropertiesService implements OnModuleInit {
           availability: row.Availability || 'AVAILABLE', availableFrom: dateOnly(row.AvailableFrom),
           municipality: row.Municipality, neighborhood: row.Neighborhood, propertyType: row.PropertyType, bedrooms: row.Bedrooms, bathrooms: row.Bathrooms,
           landArea: row.LandArea, builtArea: row.BuiltArea, ownerId: row.OwnerId, createdAt: row.CreatedAt, updatedAt: row.UpdatedAt, images: [],
-          priceMode: row.PriceMode || 'SHOW', priceSuffix: row.PriceSuffix ?? null, pauseReason: row.PauseReason || null, publishAt: row.PublishAt || null, hideAt: row.HideAt || null, confirmedAt: row.ConfirmedAt || null,
+          priceMode: row.PriceMode || 'SHOW', priceSuffix: row.PriceSuffix ?? null, videoUrl: row.VideoUrl || null, pauseReason: row.PauseReason || null, publishAt: row.PublishAt || null, hideAt: row.HideAt || null, confirmedAt: row.ConfirmedAt || null,
           latitude: row.Latitude != null ? Number(row.Latitude) : null, longitude: row.Longitude != null ? Number(row.Longitude) : null, showExactLocation: !!row.ShowExactLocation, reviewNote: row.Status === 'REJECTED' ? row.ReviewNote ?? null : null,
         };
         map.set(row.Id, p);
@@ -109,9 +120,9 @@ export class PropertiesService implements OnModuleInit {
     const custom = await this.fields.clean(d.custom);
     const id = randomUUID();
     await this.db.transaction(async (tx) => {
-      await this.db.execute(`INSERT INTO Properties(Id,Slug,Title,Description,Operation,Status,Price,PriceMode,PriceSuffix,RentPrice,Currency,Category,Availability,AvailableFrom,Municipality,Neighborhood,PropertyType,Bedrooms,Bathrooms,LandArea,BuiltArea,Latitude,Longitude,ShowExactLocation,OwnerId)
-        VALUES(?,?,?,?,?,'DRAFT',?,?,?,?,'MXN',?,'AVAILABLE',?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [id, this.slug(d.title), d.title, d.description, d.operation, Number(d.price) > 0 ? d.price : 0, mode, this.cleanSuffix(d.priceSuffix), d.operation === 'BOTH' && Number(d.rentPrice) > 0 ? d.rentPrice : null, d.category || categoryFor(d.propertyType),
+      await this.db.execute(`INSERT INTO Properties(Id,Slug,Title,Description,Operation,Status,Price,PriceMode,PriceSuffix,VideoUrl,RentPrice,Currency,Category,Availability,AvailableFrom,Municipality,Neighborhood,PropertyType,Bedrooms,Bathrooms,LandArea,BuiltArea,Latitude,Longitude,ShowExactLocation,OwnerId)
+        VALUES(?,?,?,?,?,'DRAFT',?,?,?,?,?,'MXN',?,'AVAILABLE',?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [id, this.slug(d.title), d.title, d.description, d.operation, Number(d.price) > 0 ? d.price : 0, mode, this.cleanSuffix(d.priceSuffix), this.cleanVideo(d.videoUrl), d.operation === 'BOTH' && Number(d.rentPrice) > 0 ? d.rentPrice : null, d.category || categoryFor(d.propertyType),
           d.availableFrom ? d.availableFrom.slice(0, 10) : null, d.municipality, d.neighborhood ?? null, d.propertyType, d.bedrooms ?? null, d.bathrooms ?? null,
           d.landArea ?? null, d.builtArea ?? null, d.latitude ?? null, d.latitude != null ? d.longitude ?? null : null, d.showExactLocation ? 1 : 0, ownerId], tx);
       await this.insertImages(tx, id, d.images || [], d.imageLabels);
@@ -241,6 +252,8 @@ export class PropertiesService implements OnModuleInit {
     for (const [key, col] of Object.entries(cols)) if ((d as any)[key] !== undefined) { sets.push(`${col}=?`); params.push(key === 'price' ? (Number(d.price) > 0 ? d.price : 0) : (d as any)[key] ?? null); }
     if (d.priceMode !== undefined) { sets.push('PriceMode=?'); params.push(mode); }
     if (d.priceSuffix !== undefined) { sets.push('PriceSuffix=?'); params.push(this.cleanSuffix(d.priceSuffix)); }
+    const newVideo = d.videoUrl !== undefined ? this.cleanVideo(d.videoUrl) : undefined;
+    if (newVideo !== undefined) { sets.push('VideoUrl=?'); params.push(newVideo); }
     if (d.rentPrice !== undefined || d.operation !== undefined) { const rp = d.rentPrice !== undefined ? d.rentPrice : p.RentPrice; sets.push('RentPrice=?'); params.push(operation === 'BOTH' && Number(rp) > 0 ? rp : null); }
     if (d.availableFrom !== undefined) { sets.push('AvailableFrom=?'); params.push(d.availableFrom ? d.availableFrom.slice(0, 10) : null); }
     if (d.latitude !== undefined || d.longitude !== undefined) { const has = d.latitude != null && d.longitude != null; sets.push('Latitude=?', 'Longitude=?'); params.push(has ? d.latitude : null, has ? d.longitude : null); }
@@ -256,6 +269,7 @@ export class PropertiesService implements OnModuleInit {
       await this.fields.save(tx, id, custom);
     });
     if (d.images) removeMedia(oldImages.filter((u) => !d.images!.includes(u)));
+    if (newVideo !== undefined && p.VideoUrl && p.VideoUrl !== newVideo) removeMedia([p.VideoUrl]);
     return this.detailInternal(id);
   }
 
@@ -455,7 +469,7 @@ export class PropertiesService implements OnModuleInit {
     if (role !== 'ADMIN' && p.OwnerId !== userId) throw new ForbiddenException();
     const urls = (await this.db.query<any>('SELECT Url FROM PropertyImages WHERE PropertyId=?', [id])).map((r) => r.Url as string);
     await this.db.execute('DELETE FROM Properties WHERE Id=?', [id]);
-    removeMedia(urls);
+    removeMedia([...urls, ...(p.VideoUrl ? [p.VideoUrl] : [])]);
     return { deleted: true };
   }
 }

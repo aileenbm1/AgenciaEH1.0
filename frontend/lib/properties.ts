@@ -10,7 +10,7 @@ export type ApiProperty = {
   municipality: string; neighborhood?: string | null; propertyType: string; bedrooms?: number | null; bathrooms?: number | null;
   landArea?: string | number | null; builtArea?: string | number | null; images?: ApiImage[];
   latitude?: number | null; longitude?: number | null; showExactLocation?: boolean;
-  priceMode?: 'SHOW' | 'FROM' | 'HIDE'; priceSuffix?: string | null; status?: string; pauseReason?: string | null; publishAt?: string | null; hideAt?: string | null;
+  priceMode?: 'SHOW' | 'FROM' | 'HIDE'; priceSuffix?: string | null; videoUrl?: string | null; status?: string; pauseReason?: string | null; publishAt?: string | null; hideAt?: string | null;
   expiry?: { pauseIn: number; reminded: boolean } | null;
   custom?: Record<string, string>; customFields?: { key: string; label: string; type: string }[];
   owner?: { fullName: string; role: string; phone?: string | null; agency?: { name: string; slug: string } | null; agent?: { slug: string; photoUrl?: string | null } | null } | null;

@@ -31,6 +31,8 @@ export async function startApi(): Promise<NestExpressApplication> {
   // WEB_ORIGIN admite varios orígenes separados por comas.
   app.enableCors({ origin: (process.env.WEB_ORIGIN || 'http://localhost:3000').split(',').map((o) => o.trim()).filter(Boolean), credentials: true });
   // Fotos subidas: /api/v1/media/... (archivos con nombre único, se pueden cachear 1 año).
+  // Los videos que se están subiendo (carpeta tmp) nunca se sirven.
+  app.use(`${MEDIA_PREFIX}tmp`, (_req: any, res: any) => res.status(404).end());
   try {
     app.useStaticAssets(mediaRoot(), { prefix: MEDIA_PREFIX.replace(/\/$/, ''), index: false, dotfiles: 'deny', maxAge: '365d', immutable: true });
   } catch (err: any) { console.error('[Mi Casa] Fotos deshabilitadas:', err?.message); }

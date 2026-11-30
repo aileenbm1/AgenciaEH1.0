@@ -6,6 +6,7 @@ import ProtectedPanel from '@/components/protected-panel';
 import FanpageView from '@/components/fanpage-view';
 import LocationPicker from '@/components/location-picker';
 import { GalleryStyleFields, LayoutFields } from '@/components/block-design-fields';
+import VideoField from '@/components/video-field';
 import { authJson, SessionUser } from '@/lib/auth';
 import { ApiProperty } from '@/lib/properties';
 import { mxn } from '@/lib/data';
@@ -46,7 +47,7 @@ function BlockFields({ b, set, images, loc, onLoc, hint }: { b: Block; set: (pat
       <label>Puntos adicionales (uno por línea)<textarea rows={4} value={(b.items || []).join('\n')} onChange={e => set({ items: e.target.value.split('\n').slice(0, 30) })} /></label></>;
     case 'price': return <>{text('title', 'Título', 140)}{text('note', 'Nota (opcional)', 300)}
       <label className="check"><input type="checkbox" checked={b.showRent !== false} onChange={e => set({ showRent: e.target.checked })} /> Mostrar también la renta (venta y renta)</label></>;
-    case 'video': return <>{text('title', 'Título', 140)}<label>Enlace de YouTube o Vimeo<input maxLength={300} value={videoUrl(b)} onChange={e => set({ url: e.target.value })} placeholder="https://youtu.be/…" /></label></>;
+    case 'video': return <>{text('title', 'Título', 140)}<VideoField value={b.fileUrl || videoUrl(b)} onChange={v => /^\/api\/v1\/media\/videos\//.test(v) ? set({ fileUrl: v, url: '', provider: null, videoId: null }) : set({ url: v, fileUrl: '' })} label="Video" /></>;
     case 'cta': return <>{text('title', 'Título', 140)}{text('text', 'Texto', 400)}{btn}</>;
     case 'contact': return <>{text('title', 'Título', 140)}{text('text', 'Texto', 400)}
       <label className="check"><input type="checkbox" checked={b.showWhatsapp !== false} onChange={e => set({ showWhatsapp: e.target.checked })} /> Mostrar botón de WhatsApp</label></>;

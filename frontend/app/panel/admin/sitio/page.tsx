@@ -4,6 +4,7 @@ import Link from 'next/link';
 import ProtectedPanel from '@/components/protected-panel';
 import SiteBlocks from '@/components/site-blocks';
 import { GalleryStyleFields, LayoutFields } from '@/components/block-design-fields';
+import VideoField from '@/components/video-field';
 import { SiteBrand } from '@/components/site-brand';
 import { authJson, uploadImage } from '@/lib/auth';
 import { Property } from '@/lib/data';
@@ -123,7 +124,7 @@ function BlockFields({ b, set, onError }: { b: SiteBlock; set: (p: Partial<SiteB
     case 'image': return <>{head}<ImageField label="Foto" value={b.imageUrl || ''} onChange={v => set({ imageUrl: v })} onError={onError} />{text('caption', 'Texto al pie (opcional)', 200)}
       <label className="check"><input type="checkbox" checked={!!b.wide} onChange={e => set({ wide: e.target.checked })} /> A todo lo ancho</label></>;
     case 'gallery': return <>{head}<GalleryFields b={b} set={set} onError={onError} /></>;
-    case 'video': return <>{head}<label>Enlace de YouTube o Vimeo<input maxLength={300} value={videoUrlOf(b)} onChange={e => set({ url: e.target.value })} placeholder="https://youtu.be/…" /></label></>;
+    case 'video': return <>{head}<VideoField value={b.fileUrl || videoUrlOf(b)} onChange={v => /^\/api\/v1\/media\/videos\//.test(v) ? set({ fileUrl: v, url: '', provider: null, videoId: null }) : set({ url: v, fileUrl: '' })} label="Video" /></>;
     case 'contact': return <>{head}
       <label className="check"><input type="checkbox" checked={b.showEmail !== false} onChange={e => set({ showEmail: e.target.checked })} /> Botón de correo</label>
       <label className="check"><input type="checkbox" checked={b.showWhatsapp !== false} onChange={e => set({ showWhatsapp: e.target.checked })} /> Botón de WhatsApp</label>

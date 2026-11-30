@@ -9,6 +9,7 @@ import { MUNICIPALITIES, PROPERTY_TYPES } from '@/lib/roles';
 import { Home, ShieldCheck, Users, Star, Handshake, FileCheck2, MapPin, KeyRound, Heart, Building2, Clock, Sparkles } from 'lucide-react';
 import { focusXY, layoutOf, rgba, SITE_BLOCKS, SiteBlock, SiteConfig, SiteLink, videoSrc, waLink } from '@/lib/site';
 import SiteGallery, { GalleryOptions } from '@/components/site-gallery';
+import VideoPlayer from '@/components/video-player';
 
 const HERO_IMG = 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1800';
 
@@ -122,7 +123,8 @@ export default function SiteBlocks({ blocks, site, featured = {}, editor }: Prop
         <figure className={`site-figure${b.wide ? ' wide' : ''}`}><img src={b.imageUrl} alt={b.caption || b.title || 'Imagen'} loading="lazy" style={b.focus ? { objectPosition: focusXY(b.focus) } : undefined} />{(b.caption || editor) && <Ed i={i} path="caption" value={b.caption || ''} max={200} ph="Texto al pie (opcional)" as="p" className="site-caption" />}</figure></section> : null;
       case 'gallery': return (b.images || []).length ? <section className={`content-section${bgCls}`}>{eHead(i, b)}
         <SiteGallery images={b.images} names={b.names || []} title={b.title || 'Galería'} editing={!!editor} o={b as GalleryOptions} /></section> : null;
-      case 'video': { const src = videoSrc(b); return src ? <section className={`content-section${bgCls}`}>{eHead(i, b)}
+      case 'video': { if (b.fileUrl) return <section className={`content-section${bgCls}`}>{eHead(i, b)}<div className="site-video"><VideoPlayer url={b.fileUrl} title={b.title || 'Video'} /></div></section>;
+        const src = videoSrc(b); return src ? <section className={`content-section${bgCls}`}>{eHead(i, b)}
         <div className="fp-video site-video"><iframe src={src} title={b.title || 'Video'} loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen /></div></section> : null; }
       case 'contact': {
         const mail = b.showEmail && site.contact.email ? `mailto:${site.contact.email}?subject=${encodeURIComponent(b.subject || '')}&body=${encodeURIComponent(b.message || '')}` : '';

@@ -11,6 +11,7 @@ import ReservationWidget from '@/components/reservation-widget';
 import PropertyMap from '@/components/property-map';
 import FanpageEditLink from '@/components/fanpage-edit-link';
 import WatchBox from '@/components/watch-box';
+import VideoPlayer from '@/components/video-player';
 
 const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -37,6 +38,7 @@ export default function PropertyDetailView({ raw, preview = false }: { raw: ApiP
     <div className="detail-grid">
       <div>
         <PropertyGallery images={images} title={p.title} />
+        {raw.videoUrl && <section className="detail-section detail-video"><h3>Video</h3><VideoPlayer url={raw.videoUrl} title={`Video de ${p.title}`} poster={images[0]?.url} /></section>}
         <header className="detail-head">
           <span className="eyebrow">{OPERATION_LABEL[raw.operation].toUpperCase()} · {p.city.toUpperCase()}{av === 'RESERVED' ? ' · APARTADA' : ''}</span>
           <h1>{p.title}</h1>

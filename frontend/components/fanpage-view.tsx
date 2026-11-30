@@ -12,6 +12,7 @@ import ReservationWidget from './reservation-widget';
 import { reviewProperty } from '@/lib/reservations';
 import { focusXY, layoutOf, SiteBlock } from '@/lib/site';
 import SiteGallery, { GalleryOptions } from './site-gallery';
+import VideoPlayer from './video-player';
 
 type Track = (kind: 'VIEW' | 'SHARE' | 'CTA', channel?: string) => void;
 const NEAR_IC: Record<string, typeof MapPin> = { escuela: GraduationCap, super: ShoppingCart, hospital: Stethoscope, parque: Trees, plaza: ShoppingBag, transporte: Bus, restaurante: UtensilsCrossed, gimnasio: Dumbbell, banco: Landmark, iglesia: Church, trabajo: Briefcase, otro: MapPin };
@@ -105,8 +106,9 @@ export default function FanpageView({ property: p, theme, blocks, preview = fals
         {p.priceMode !== 'HIDE' && both && b.showRent && p.rentPrice ? <div className="fp-amount small">o renta {mxn(Number(p.rentPrice))}<small> / mes</small></div> : null}
         {b.note && <p>{fill(b.note, p)}</p>}</div>;
       case 'video': {
+        if (b.fileUrl) return <div className="fp-inner">{b.title && <h2>{fill(b.title, p)}</h2>}<VideoPlayer url={b.fileUrl} title={b.title || 'Video'} poster={photos[0]} /></div>;
         const src = videoEmbed(b);
-        if (!src) return preview ? <div className="fp-inner"><p className="muted">Agrega un enlace de YouTube o Vimeo.</p></div> : null;
+        if (!src) return preview ? <div className="fp-inner"><p className="muted">Agrega un enlace de YouTube o Vimeo, o sube un video.</p></div> : null;
         return <div className="fp-inner">{b.title && <h2>{fill(b.title, p)}</h2>}<div className="fp-video"><iframe src={src} title={b.title || 'Video'} loading="lazy" allow="fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" /></div></div>;
       }
       case 'cta': return <div className="fp-inner fp-cta">{b.title && <h2>{fill(b.title, p)}</h2>}{b.text && <p>{fill(b.text, p)}</p>}{!closed && button(b)}</div>;

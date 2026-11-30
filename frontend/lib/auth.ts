@@ -80,6 +80,26 @@ export async function uploadImage(file: Blob, name = 'foto.jpg'): Promise<string
   return d.url;
 }
 
+/** Sube un video mostrando el avance (0–100). Devuelve la ruta pública del video. */
+export async function uploadVideo(file: File, onProgress?: (pct: number) => void): Promise<string> {
+  const send = (token: string | null) => new Promise<{ status: number; body: any }>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_URL}/uploads/videos`);
+    xhr.withCredentials = true;
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
+    xhr.onload = () => { let body: any = {}; try { body = JSON.parse(xhr.responseText); } catch { /* sin cuerpo */ } resolve({ status: xhr.status, body }); };
+    xhr.onerror = () => reject(new Error('Se cortó la conexión mientras se subía el video. Inténtalo de nuevo.'));
+    const fd = new FormData(); fd.append('file', file, file.name); xhr.send(fd);
+  });
+  let token = readToken() || await refreshToken();
+  let r = await send(token);
+  if (r.status === 401) { token = await refreshToken(); if (token) r = await send(token); }
+  if (r.status === 413) throw new Error('El video es demasiado grande para el servidor. Recórtalo o súbelo a YouTube y pega el enlace.');
+  if (r.status < 200 || r.status >= 300) throw new Error(errorMessage(r.body, 'No se pudo subir el video.'));
+  return r.body.url as string;
+}
+
 export async function getCurrentUser(): Promise<SessionUser | null> {
   if (typeof window === 'undefined') return null;
   if (!readToken() && !(await refreshToken())) return null;

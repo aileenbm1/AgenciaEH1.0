@@ -18,6 +18,8 @@ export class CreatePropertyDto {
   @IsOptional() @IsIn(['SHOW', 'FROM', 'HIDE']) priceMode?: 'SHOW' | 'FROM' | 'HIDE';
   /** Etiqueta después del precio ("/ mensual", "moneda nacional"…). null = automática ("/ mes" o "MXN"); "" = sin etiqueta. */
   @IsOptional() @IsString() @MaxLength(40) priceSuffix?: string | null;
+  /** Video de la propiedad: enlace de YouTube/Vimeo o un video subido al sitio. null = sin video. */
+  @IsOptional() @IsString() @MaxLength(500) videoUrl?: string | null;
   /** Renta mensual cuando la operación es BOTH. */
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) rentPrice?: number | null;
   @IsOptional() @IsIn(CATEGORIES) category?: string;

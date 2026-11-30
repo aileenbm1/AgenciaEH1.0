@@ -6,6 +6,8 @@ import { join, resolve, sep } from 'path';
 export const MEDIA_PREFIX = '/api/v1/media/';
 /** Ruta pública válida de una foto subida. */
 export const MEDIA_PATH_RE = /^\/api\/v1\/media\/properties\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
+/** Ruta pública válida de un video subido (MP4, WebM o MOV). */
+export const VIDEO_PATH_RE = /^\/api\/v1\/media\/videos\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.(mp4|webm|mov)$/;
 /** Fotos de ejemplo incluidas en el sitio (datos de prueba). */
 export const DEMO_PATH_RE = /^\/demo\/[a-z0-9-]{1,60}\.jpg$/;
 
@@ -30,10 +32,10 @@ export function mediaRoot(): string {
   throw new Error('No hay una carpeta con permiso de escritura para guardar fotos (configura UPLOADS_DIR).');
 }
 
-/** Borra del disco las fotos subidas indicadas (ignora enlaces externos). */
+/** Borra del disco las fotos o videos subidos indicados (ignora enlaces externos). */
 export function removeMedia(urls: string[]) {
   for (const url of urls) {
-    if (!MEDIA_PATH_RE.test(url)) continue;
+    if (!MEDIA_PATH_RE.test(url) && !VIDEO_PATH_RE.test(url)) continue;
     const root = mediaRoot();
     const file = resolve(root, url.slice(MEDIA_PREFIX.length));
     if (!file.startsWith(root + sep)) continue;
