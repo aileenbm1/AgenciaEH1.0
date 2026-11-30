@@ -29,9 +29,11 @@ async function build(user: SessionUser): Promise<Summary> {
     return { total, items, panel, menu: [
       { icon: '▦', label: 'Mi panel', href: panel, n: total },
       { icon: '✓', label: 'Revisar propiedades', href: '/panel/admin/propiedades', n: p?.review.count },
-      { icon: '$', label: 'Pagos', href: '/panel/admin/pagos', n: p?.payDue.length },
+      { icon: '$', label: 'Reservas y pagos', href: '/panel/reservas', n: (p?.payDue.length || 0) + (p?.reservations.count || 0) },
+      { icon: '💳', label: 'Datos para recibir pagos', href: '/panel/admin/datos-de-pago' },
       { icon: '👥', label: 'Personas', href: '/panel/admin/personas', n: p?.accounts.count },
       { icon: '🖌', label: 'Editar el sitio', href: '/panel/admin/sitio' },
+      { icon: '👤', label: 'Mi cuenta (teléfono y WhatsApp)', href: '/cuenta' },
       { icon: '❔', label: 'Ayuda (cómo funciona)', href: '/como-funciona' },
     ] };
   }

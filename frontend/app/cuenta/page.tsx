@@ -23,7 +23,7 @@ function Profile({ initial }: { initial: SessionUser }) {
     <p className="muted lead">{u.email} · {u.emailVerified ? 'Correo verificado' : 'Correo pendiente de verificación'}</p>
     <form onSubmit={save}>
       <label>Nombre completo<input value={name} onChange={e => setName(e.target.value)} required minLength={2} /></label>
-      <label>Teléfono<input value={phone} onChange={e => setPhone(e.target.value)} maxLength={25} placeholder="Para que los interesados te contacten" /></label>
+      <label>Teléfono y WhatsApp<input type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={25} placeholder="10 dígitos, ej. 4771234567" /><small className="muted">Con este número te contactan por WhatsApp, llamada o mensaje en tus reservas y propiedades.</small></label>
       {err && <p role="alert" className="auth-error">{err}</p>}
       {msg && <p className="notice ok" role="status">{msg}</p>}
       <button className="button button-navy full">Guardar cambios</button>

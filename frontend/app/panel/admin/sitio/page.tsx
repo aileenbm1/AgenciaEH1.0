@@ -130,7 +130,7 @@ function BlockFields({ b, set, onError }: { b: SiteBlock; set: (p: Partial<SiteB
       <label className="check"><input type="checkbox" checked={b.showWhatsapp !== false} onChange={e => set({ showWhatsapp: e.target.checked })} /> Botón de WhatsApp</label>
       <div className="fp-two">{text('emailText', 'Texto del botón de correo', 50)}{text('whatsappText', 'Texto del botón de WhatsApp', 50)}</div>
       {text('subject', 'Asunto del correo', 120)}{text('message', 'Mensaje que se escribe solo', 600, true, 5)}
-      <p className="muted small">El correo y el WhatsApp se configuran en “Encabezado y pie”.</p></>;
+      <p className="muted small">El correo y el WhatsApp se configuran en “Menú, contacto y pie de página”.</p></>;
   }
   return null;
 }
