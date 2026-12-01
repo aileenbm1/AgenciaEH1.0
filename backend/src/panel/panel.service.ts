@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { readFileSync, unlinkSync, writeFileSync } from 'fs';
+import { join } from 'path';
+import { privateRoot } from '../uploads/media';
+import { membershipEndSql, PLAN_INFO, PLAN_KEYS, PlanKey } from './membership';
 import { DatabaseService } from '../database/database.service';
 import { MailService } from '../mail/mail.service';
 
@@ -10,13 +15,21 @@ const fmtDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('es-
 const n = (v: any) => Number(v || 0);
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max) : '');
 export type PayInfo = { bank: string | null; clabe: string | null; holder: string | null; notes: string | null };
+export type Plans = Record<PlanKey, { enabled: boolean; price: number; label: string; months: number }>;
+const addMonths = (d: string, m: number) => { const x = new Date(d + 'T00:00:00Z'); const day = x.getUTCDate(); x.setUTCDate(1); x.setUTCMonth(x.getUTCMonth() + m); const last = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate(); x.setUTCDate(Math.min(day, last)); return x.toISOString().slice(0, 10); };
+const fmtMoney = (v: number) => `$${v.toLocaleString('es-MX', { maximumFractionDigits: 2 })}`;
 
 /** Panel del anunciante (agente, agencia, desarrolladora): pendientes, datos de pago, membresía y equipo. */
 @Injectable()
-export class PanelService {
+export class PanelService implements OnModuleInit {
   constructor(private readonly db: DatabaseService, private readonly mail: MailService) {}
 
-  // Ya no hay membresías (usar la plataforma no tiene costo): no se envían avisos de vencimiento.
+  /** Avisos de membresía por vencer (30 y 7 días antes), revisados cada hora. */
+  onModuleInit() {
+    const run = () => this.membershipReminders().catch((e) => console.error('[Mi Casa] Avisos de membresía:', e?.message));
+    setTimeout(run, 20000).unref?.();
+    setInterval(run, 3600000).unref?.();
+  }
 
   /** Usuarios cuyo trabajo ve este usuario: él mismo y, si es agencia o desarrolladora, sus asesores. */
   private scope(userId: string, role: string) {
@@ -59,22 +72,111 @@ export class PanelService {
   }
 
   // ───────────── Membresía ─────────────
+  async membershipPlans(): Promise<Plans> {
+    const [r] = await this.db.query<any>("SELECT V FROM SiteSettings WHERE K='membership.plans'");
+    let v: any = {}; try { v = r?.V ? JSON.parse(r.V) : {}; } catch { v = {}; }
+    return Object.fromEntries(PLAN_KEYS.map(k => [k, { enabled: v[k]?.enabled !== false, price: Math.max(0, Number(v[k]?.price) || 0), ...PLAN_INFO[k] }])) as Plans;
+  }
+  async saveMembershipPlans(d: any) {
+    const out: any = {};
+    for (const k of PLAN_KEYS) {
+      const price = Number(d?.[k]?.price);
+      if (d?.[k]?.price !== undefined && (!isFinite(price) || price < 0 || price > 1_000_000)) throw new BadRequestException(`Revisa el precio del plan ${PLAN_INFO[k].label.toLowerCase()}.`);
+      out[k] = { enabled: d?.[k]?.enabled !== false, price: Math.round((price || 0) * 100) / 100 };
+    }
+    if (!PLAN_KEYS.some(k => out[k].enabled)) throw new BadRequestException('Deja al menos un plan activo.');
+    await this.db.execute("INSERT INTO SiteSettings(K,V) VALUES('membership.plans',?) ON DUPLICATE KEY UPDATE V=VALUES(V)", [JSON.stringify(out)]);
+    return this.membershipPlans();
+  }
+
   async membership(userId: string) {
-    const rows = await this.db.query<any>('SELECT Plan, Amount, Method, PaidAt, PeriodStart, PeriodEnd FROM Payments WHERE UserId=? ORDER BY PeriodEnd DESC LIMIT 12', [userId]);
+    let rows = await this.db.query<any>('SELECT Plan, Amount, Method, PaidAt, PeriodStart, PeriodEnd FROM Payments WHERE UserId=? ORDER BY PeriodEnd DESC LIMIT 12', [userId]);
+    // Asesor de una agencia sin pagos propios: usa la membresía de su agencia.
+    let viaAgency: string | null = null;
+    if (!rows.length) {
+      const [ag] = await this.db.query<any>('SELECT ag.UserId, ag.Name FROM AgentProfiles ap JOIN AgencyProfiles ag ON ag.Id=ap.AgencyId WHERE ap.UserId=?', [userId]);
+      if (ag) { const r2 = await this.db.query<any>('SELECT Plan, Amount, Method, PaidAt, PeriodStart, PeriodEnd FROM Payments WHERE UserId=? ORDER BY PeriodEnd DESC LIMIT 1', [ag.UserId]); if (r2.length) { rows = []; viaAgency = ag.Name; const end = dateOnly(r2[0].PeriodEnd)!; const left = daysBetween(todayMx(), end);
+        return { status: left < 0 ? 'expired' : left <= 30 ? 'expiring' : 'active', blocked: left < 0, viaAgency, plan: r2[0].Plan, periodEnd: end, daysLeft: left, history: [], receipts: [], plans: await this.membershipPlans(), payInfo: await this.membershipPayInfo(), reference: '' }; } }
+    }
     const last = rows[0];
     const today = todayMx();
     const end = last ? dateOnly(last.PeriodEnd)! : null;
     const daysLeft = end ? daysBetween(today, end) : null;
     const status = !end ? 'none' : daysLeft! < 0 ? 'expired' : daysLeft! <= 30 ? 'expiring' : 'active';
+    const receipts = await this.db.query<any>('SELECT Id, Plan, Amount, Status, Note, CreatedAt, ReviewedAt FROM MembershipReceipts WHERE UserId=? ORDER BY CreatedAt DESC LIMIT 5', [userId]);
     return {
-      status, plan: last?.Plan ?? null, periodEnd: end, daysLeft,
+      status, blocked: status === 'expired', viaAgency, plan: last?.Plan ?? null, periodEnd: end, daysLeft,
       history: rows.map((r: any) => ({ plan: r.Plan, amount: n(r.Amount), method: r.Method, paidAt: dateOnly(r.PaidAt), periodStart: dateOnly(r.PeriodStart), periodEnd: dateOnly(r.PeriodEnd) })),
-      payInfo: await this.membershipPayInfo(),
+      receipts: receipts.map((r: any) => ({ id: r.Id, plan: r.Plan, planLabel: PLAN_INFO[r.Plan as PlanKey]?.label || r.Plan, amount: n(r.Amount), status: r.Status, note: r.Note, createdAt: r.CreatedAt, reviewedAt: r.ReviewedAt })),
+      plans: await this.membershipPlans(), payInfo: await this.membershipPayInfo(),
+      reference: `MEM-${String(userId).slice(0, 6).toUpperCase()}`,
     };
   }
+
+  /** El anunciante sube su comprobante de pago de membresía (PDF, JPG o PNG). */
+  async uploadMembershipReceipt(userId: string, file: Express.Multer.File | undefined, plan: string, amount: string) {
+    if (!PLAN_KEYS.includes(plan as PlanKey)) throw new BadRequestException('Elige un plan.');
+    const plans = await this.membershipPlans();
+    if (!plans[plan as PlanKey].enabled) throw new BadRequestException('Ese plan no está disponible.');
+    const amt = Number(amount);
+    if (!(amt > 0) || amt > 1_000_000) throw new BadRequestException('Indica el monto que pagaste.');
+    if (!file?.buffer?.length) throw new BadRequestException('Elige la foto o el PDF de tu comprobante.');
+    const b = file.buffer;
+    const type = b.subarray(0, 4).toString('ascii') === '%PDF' ? ['pdf', 'application/pdf']
+      : b[0] === 0xff && b[1] === 0xd8 ? ['jpg', 'image/jpeg']
+      : b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])) ? ['png', 'image/png'] : null;
+    if (!type) throw new BadRequestException('Formato no permitido. Sube PDF, JPG o PNG.');
+    const [p] = await this.db.query<any>("SELECT COUNT(*) AS n FROM MembershipReceipts WHERE UserId=? AND Status='PENDING'", [userId]);
+    if (n(p?.n) >= 3) throw new BadRequestException('Ya tienes comprobantes en revisión. Espera a que el administrador los revise.');
+    const stored = `mem-${randomUUID()}.${type[0]}`;
+    writeFileSync(join(privateRoot(), stored), b, { mode: 0o600 });
+    await this.db.execute('INSERT INTO MembershipReceipts(Id,UserId,Plan,Amount,StoredName,Mime) VALUES(?,?,?,?,?,?)', [randomUUID(), userId, plan, Math.round(amt * 100) / 100, stored, type[1]]);
+    const [u] = await this.db.query<any>('SELECT FullName FROM Users WHERE Id=?', [userId]);
+    const admins = await this.db.query<any>("SELECT Email FROM Users WHERE Role='ADMIN' AND IsActive=1");
+    for (const a of admins) this.mail.notify(a.Email, `Comprobante de membresía · ${u?.FullName || ''}`, 'Llegó un comprobante de membresía', `${u?.FullName || 'Un anunciante'} subió su comprobante del plan ${PLAN_INFO[plan as PlanKey].label.toLowerCase()} por ${fmtMoney(amt)}. Revísalo y apruébalo para activar su membresía.`, 'Revisar', '/panel/admin/pagos', 'Recibes este aviso porque eres administrador de Mi Casa.');
+    return this.membership(userId);
+  }
+
+  async membershipReceipts() {
+    const rows = await this.db.query<any>(`SELECT r.Id, r.UserId, r.Plan, r.Amount, r.Status, r.Mime, r.CreatedAt, u.FullName, u.Email, u.Role FROM MembershipReceipts r JOIN Users u ON u.Id=r.UserId
+      WHERE r.Status='PENDING' ORDER BY r.CreatedAt LIMIT 100`);
+    return rows.map((r: any) => ({ id: r.Id, userId: r.UserId, fullName: r.FullName, email: r.Email, role: r.Role, plan: r.Plan, planLabel: PLAN_INFO[r.Plan as PlanKey]?.label || r.Plan, amount: n(r.Amount), mime: r.Mime, createdAt: r.CreatedAt }));
+  }
+  async membershipReceiptFile(id: string) {
+    const [r] = await this.db.query<any>('SELECT StoredName, Mime FROM MembershipReceipts WHERE Id=?', [id]);
+    if (!r) throw new NotFoundException('Comprobante no encontrado.');
+    return { buffer: readFileSync(join(privateRoot(), r.StoredName)), mime: r.Mime, name: r.StoredName };
+  }
+  /** Aprobar: registra el pago y extiende la membresía desde que termina la actual (o desde hoy si ya venció). Rechazar: avisa al anunciante el motivo. */
+  async reviewMembershipReceipt(adminId: string, id: string, d: { action?: string; reason?: string; amount?: number; plan?: string }) {
+    const [r] = await this.db.query<any>("SELECT r.*, u.Email, u.FullName FROM MembershipReceipts r JOIN Users u ON u.Id=r.UserId WHERE r.Id=? AND r.Status='PENDING'", [id]);
+    if (!r) throw new NotFoundException('Ese comprobante ya se revisó.');
+    if (d.action === 'reject') {
+      const note = clean(d.reason, 300) || 'El monto o la cuenta no coinciden.';
+      await this.db.execute("UPDATE MembershipReceipts SET Status='REJECTED', Note=?, ReviewedById=?, ReviewedAt=UTC_TIMESTAMP() WHERE Id=?", [note, adminId, id]);
+      this.mail.notify(r.Email, 'Tu comprobante de membresía · Mi Casa', 'Revisa tu comprobante', `Hola ${String(r.FullName).split(' ')[0]}, no pudimos validar tu comprobante: ${note} Súbelo de nuevo desde "Mi membresía".`, 'Ir a Mi membresía', '/panel/membresia', 'Recibes este aviso porque subiste un comprobante en Mi Casa.');
+      return { ok: true };
+    }
+    if (d.action !== 'approve') throw new BadRequestException('Acción no válida.');
+    const plan = (PLAN_KEYS.includes(d.plan as PlanKey) ? d.plan : r.Plan) as PlanKey;
+    const amount = d.amount && d.amount > 0 ? Math.round(d.amount * 100) / 100 : n(r.Amount);
+    const [e] = await this.db.query<any>(`SELECT ${membershipEndSql('?')} AS endAt`, [r.UserId, r.UserId]);
+    const today = todayMx(), cur = dateOnly(e?.endAt);
+    const start = cur && cur >= today ? addDays(cur, 1) : today;
+    const end = addDays(addMonths(start, PLAN_INFO[plan].months), -1);
+    const pid = randomUUID();
+    await this.db.transaction(async tx => {
+      await this.db.execute(`INSERT INTO Payments(Id,UserId,Plan,Amount,Method,Reference,PaidAt,PeriodStart,PeriodEnd,Notes,RecordedById) VALUES(?,?,?,?,'TRANSFER',?,?,?,?,?,?)`,
+        [pid, r.UserId, PLAN_INFO[plan].label, amount, `MEM-${String(r.UserId).slice(0, 6).toUpperCase()}`, today, start, end, 'Comprobante aprobado', adminId], tx);
+      await this.db.execute("UPDATE MembershipReceipts SET Status='APPROVED', PaymentId=?, ReviewedById=?, ReviewedAt=UTC_TIMESTAMP() WHERE Id=?", [pid, adminId, id], tx);
+    });
+    this.mail.notify(r.Email, 'Tu membresía está activa · Mi Casa', '¡Tu membresía está activa!', `Hola ${String(r.FullName).split(' ')[0]}, aprobamos tu pago del plan ${PLAN_INFO[plan].label.toLowerCase()}. Tu membresía está activa hasta el ${fmtDay(end)} y tus propiedades se muestran en el catálogo.`, 'Ir a mi panel', '/panel/membresia', 'Gracias por anunciar en Mi Casa.');
+    return { ok: true, periodStart: start, periodEnd: end };
+  }
+
   async membershipReminders() {
     const today = todayMx();
-    for (const days of [30, 7]) {
+    for (const days of [30, 7, -1]) {
       const target = addDays(today, days);
       const rows = await this.db.query<any>(`SELECT u.Id, u.Email, u.FullName, t.MaxEnd FROM (SELECT UserId, MAX(PeriodEnd) AS MaxEnd FROM Payments GROUP BY UserId) t
         JOIN Users u ON u.Id=t.UserId WHERE t.MaxEnd=? AND u.IsActive=1 AND u.Role IN ('AGENT','AGENCY','DEVELOPER')
@@ -84,8 +186,9 @@ export class PanelService {
       const how = pay.clabe ? ` Puedes pagar por transferencia a ${pay.bank ? `${pay.bank}, ` : ''}CLABE ${pay.clabe}${pay.holder ? ` a nombre de ${pay.holder}` : ''}, o en efectivo.` : ' Puedes pagar por transferencia o en efectivo.';
       for (const r of rows) {
         await this.db.execute('INSERT IGNORE INTO MembershipNotices(UserId,PeriodEnd,Days) VALUES(?,?,?)', [r.Id, target, days]);
+        if (days < 0) { this.mail.notify(r.Email, 'Tu membresía venció · Mi Casa', 'Tu membresía venció', `Hola ${String(r.FullName).split(' ')[0]}, tu membresía de Mi Casa venció el ${fmtDay(target)}. Tus propiedades ya no se muestran en el catálogo. Renuévala desde "Mi membresía" y vuelven a salir en cuanto aprobemos tu pago.${how}`, 'Renovar mi membresía', '/panel/membresia', 'Recibes este aviso porque tu membresía de Mi Casa venció.'); continue; }
         this.mail.notify(r.Email, `Tu membresía vence en ${days} días · Mi Casa`, days === 7 ? 'Tu membresía vence en una semana' : 'Tu membresía vence pronto',
-          `Hola ${String(r.FullName).split(' ')[0]}, tu membresía de Mi Casa vence el ${fmtDay(target)}. Renuévala para que tus propiedades sigan publicadas y no se bloquee tu acceso.${how}`,
+          `Hola ${String(r.FullName).split(' ')[0]}, tu membresía de Mi Casa vence el ${fmtDay(target)}. Renuévala para que tus propiedades sigan publicadas y no se bloquee tu panel.${how}`,
           'Ver mi membresía', '/panel/membresia', 'Recibes este aviso porque tienes una membresía activa en Mi Casa.');
       }
     }

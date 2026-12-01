@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { DatabaseService } from '../database/database.service';
+import { ownerActiveSql } from '../panel/membership';
 import { DEMO_PATH_RE, MEDIA_PATH_RE } from '../uploads/media';
 
 const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'asesor';
@@ -47,7 +48,7 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
       WHERE ap.Slug=? AND u.Role='AGENT' AND u.IsActive=1 AND u.ApprovalStatus='APPROVED' LIMIT 1`, [slug]);
     if (!a) throw new NotFoundException('Asesor no encontrado.');
     await this.db.execute('UPDATE AgentProfiles SET Views=Views+1 WHERE UserId=?', [a.UserId]);
-    const rows = await this.db.query<any>(`${CARD} WHERE p.Status='PUBLISHED' AND p.Availability IN ('AVAILABLE','RESERVED') AND p.OwnerId=? ORDER BY p.CreatedAt DESC LIMIT 60`, [a.UserId]);
+    const rows = await this.db.query<any>(`${CARD} WHERE p.Status='PUBLISHED' AND p.Availability IN ('AVAILABLE','RESERVED') AND p.OwnerId=? AND ${ownerActiveSql()} ORDER BY p.CreatedAt DESC LIMIT 60`, [a.UserId]);
     const [c] = await this.db.query<any>(`SELECT SUM(Status='PUBLISHED' AND Availability IN ('AVAILABLE','RESERVED')) AS active, SUM(Availability IN ('RENTED','SOLD')) AS closed FROM Properties WHERE OwnerId=?`, [a.UserId]);
     return {
       fullName: a.FullName, slug: a.Slug, bio: a.Bio, photoUrl: a.PhotoUrl, phone: a.Phone, since: a.CreatedAt,

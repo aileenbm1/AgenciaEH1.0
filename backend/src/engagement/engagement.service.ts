@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Inj
 import { randomUUID } from 'crypto';
 import { DatabaseService } from '../database/database.service';
 import { MailService } from '../mail/mail.service';
+import { ownerActiveSql } from '../panel/membership';
 import { CreateLeadDto, SaveSearchDto, UpdateAgencyDto, UpdateLeadDto } from './engagement.dto';
 
 const SEARCH_KEYS = ['operation', 'category', 'municipality', 'propertyType', 'minPrice', 'maxPrice', 'bedrooms', 'search', 'neighborhood'];
@@ -26,7 +27,7 @@ export class EngagementService {
     if (d.website) return { success: true }; // bot
     this.rateLimit(ip || 'local');
     const [p] = await this.db.query<any>(`SELECT p.Id, p.Title, p.OwnerId, u.Email AS OwnerEmail FROM Properties p JOIN Users u ON u.Id = p.OwnerId
-      WHERE p.Id=? AND p.Status='PUBLISHED' LIMIT 1`, [d.propertyId]);
+      WHERE p.Id=? AND p.Status='PUBLISHED' AND ${ownerActiveSql()} LIMIT 1`, [d.propertyId]);
     if (!p) throw new NotFoundException('Propiedad no encontrada.');
     // Ya no se agendan visitas: todo contacto llega como mensaje.
     const kind = 'MESSAGE' as 'MESSAGE' | 'VISIT'; const visitAt = null as Date | null;
@@ -177,7 +178,7 @@ export class EngagementService {
     const agents = await this.db.query<any>(`SELECT u.Id, u.FullName, ap.Slug, ap.PhotoUrl FROM AgentProfiles ap JOIN Users u ON u.Id = ap.UserId WHERE ap.AgencyId=? AND u.IsActive=1 ORDER BY u.FullName`, [a.Id]);
     const owners = [a.UserId, ...agents.map((x: any) => x.Id)];
     const rows = await this.db.query<any>(`SELECT p.*, (SELECT i.Url FROM PropertyImages i WHERE i.PropertyId=p.Id ORDER BY i.Position LIMIT 1) AS Cover
-      FROM Properties p WHERE p.Status='PUBLISHED' AND p.Availability IN ('AVAILABLE','RESERVED') AND p.OwnerId IN (${owners.map(() => '?').join(',')}) ORDER BY p.CreatedAt DESC LIMIT 60`, owners);
+      FROM Properties p WHERE p.Status='PUBLISHED' AND p.Availability IN ('AVAILABLE','RESERVED') AND ${ownerActiveSql()} AND p.OwnerId IN (${owners.map(() => '?').join(',')}) ORDER BY p.CreatedAt DESC LIMIT 60`, owners);
     return {
       name: a.Name, slug: a.Slug, description: a.Description, phone: a.Phone, kind: a.Role === 'DEVELOPER' ? 'DEVELOPER' : 'AGENCY', agents: agents.map((x: any) => ({ id: x.Id, fullName: x.FullName, slug: x.Slug, photoUrl: x.PhotoUrl })),
       properties: rows.map((r: any) => ({ id: r.Id, slug: r.Slug, title: r.Title, operation: r.Operation, price: r.PriceMode === 'HIDE' ? 0 : r.Price, rentPrice: r.PriceMode === 'HIDE' ? null : r.RentPrice, priceMode: r.PriceMode || 'SHOW', priceSuffix: r.PriceSuffix ?? null, availability: r.Availability, municipality: r.Municipality, neighborhood: r.Neighborhood,

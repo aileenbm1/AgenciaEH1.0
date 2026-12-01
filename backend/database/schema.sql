@@ -440,6 +440,25 @@ CREATE TABLE IF NOT EXISTS MembershipNotices (
   CONSTRAINT PK_MembershipNotices PRIMARY KEY (UserId, PeriodEnd, Days)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Comprobantes de pago de membresía que sube el anunciante; el administrador los aprueba (se registra el pago) o los rechaza.
+CREATE TABLE IF NOT EXISTS MembershipReceipts (
+  Id CHAR(36) NOT NULL,
+  UserId CHAR(36) NOT NULL,
+  Plan VARCHAR(12) NOT NULL,
+  Amount DECIMAL(12,2) NOT NULL,
+  StoredName VARCHAR(80) NOT NULL,
+  Mime VARCHAR(40) NOT NULL,
+  Status VARCHAR(10) NOT NULL DEFAULT 'PENDING',
+  Note VARCHAR(300) NULL,
+  PaymentId CHAR(36) NULL,
+  ReviewedById CHAR(36) NULL,
+  ReviewedAt DATETIME NULL,
+  CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT PK_MembershipReceipts PRIMARY KEY (Id),
+  KEY IX_MembershipReceipts_Status (Status, CreatedAt),
+  CONSTRAINT FK_MembershipReceipts_Users FOREIGN KEY (UserId) REFERENCES Users(Id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Historial de pagos de cada reserva (anticipo y abonos). El saldo = Total − suma de pagos vigentes.
 CREATE TABLE IF NOT EXISTS ReservationPayments (
   Id CHAR(36) NOT NULL,

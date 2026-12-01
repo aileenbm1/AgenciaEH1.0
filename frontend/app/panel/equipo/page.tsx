@@ -21,7 +21,7 @@ function Team({ user }: { user: SessionUser }) {
       : <div className="adm-card pub-team">{t.members.map(m => <div key={m.id} className={`pub-tm${m.active ? '' : ' off'}`}>
         <div className="adm-user">{m.photoUrl ? <img className="pub-tm-ph" src={m.photoUrl} alt="" /> : <span className="adm-av sm">{m.fullName.charAt(0).toUpperCase()}</span>}
           <div><b>{m.fullName}</b><small>{m.email}{m.phone ? ` · ${m.phone}` : ''}</small>
-            {!m.active && <small className="bad-txt">Cuenta desactivada</small>}</div></div>
+            <small className={m.membershipActive ? 'ok-txt' : 'bad-txt'}>{m.membershipEnd ? `Membresía ${m.membershipActive ? 'activa hasta' : 'vencida el'} ${day(m.membershipEnd)}` : 'Sin membresía'}{!m.active ? ' · cuenta desactivada' : ''}</small></div></div>
         <div className="pub-num"><b>{m.published}</b><small>PUBLICADAS</small></div>
         <div className="pub-num"><b>{m.leads30}</b><small>MENSAJES{m.leadsNew ? ` · ${m.leadsNew} SIN RESPONDER` : ''}</small></div>
         <div className="pub-num"><b>{m.reservations}</b><small>RESERVAS ACTIVAS</small></div>

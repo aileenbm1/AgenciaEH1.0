@@ -13,7 +13,7 @@ export default function Page() {
       <ul><li>Sube al menos <b>3 fotos reales</b> y con buena luz: fachada, interior y baños.</li><li>Escribe una <b>descripción clara</b>: zona, metros, recámaras, qué incluye.</li><li>Revisa que el <b>precio</b> sea correcto (por mes si es renta).</li><li>Marca la ubicación en el mapa; puedes mostrar solo la zona aproximada.</li></ul>
       <h3>Reservas en línea</h3>
       <ul><li>En <Link className="inline-link" href="/panel/agente/propiedades">Mis propiedades</Link>, toca <b>⋯ → Reservas y calendario</b> para activar la renta por noche, semana o mes.</li><li>Captura tus <Link className="inline-link" href="/panel/datos-de-pago">datos para recibir pagos</Link>: el huésped los ve en su reserva y puede subir su comprobante.</li><li>Cuando llegue un comprobante, lo verás en tu Inicio como <b>“Comprobante por revisar”</b>.</li></ul>
-      <h3>¿Dudas?</h3><p className="muted">Escríbele al administrador de Mi Casa; él aprueba las cuentas nuevas y las propiedades.</p>
+      <h3>¿Dudas?</h3><p className="muted">Escríbele al administrador de Mi Casa; las cuentas nuevas y las membresías las gestiona él.</p>
     </div></section>
   </PublisherShell>}</ProtectedPanel>;
 }

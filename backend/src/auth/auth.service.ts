@@ -16,12 +16,14 @@ const adminEmails=()=>(process.env.ADMIN_EMAILS||'').split(',').map(e=>e.trim().
 /** Registro público (desde /acceso). Cerrado por defecto: las cuentas las crean admin, agencias y agentes. */
 /** Registro público (RF-08). Abierto por defecto; PUBLIC_SIGNUP=false lo cierra. */
 export const publicSignupOpen=()=>!['0','false','no'].includes(String(process.env.PUBLIC_SIGNUP||'').trim().toLowerCase());
+const fmtDay=(d:any)=>new Date(String(d instanceof Date?d.toISOString():d).slice(0,10)+'T12:00:00Z').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 @Injectable() export class AuthService implements OnModuleInit {
  constructor(private readonly db:DatabaseService,private readonly jwt:JwtService,private readonly mail:MailService){}
  /** Al arrancar, convierte en ADMIN a los usuarios ya registrados con un correo de ADMIN_EMAILS. */
  async onModuleInit(){const list=adminEmails();if(!list.length)return;try{const r=await this.db.execute(`UPDATE Users SET Role='ADMIN',UpdatedAt=UTC_TIMESTAMP() WHERE Role<>'ADMIN' AND EmailVerifiedAt IS NOT NULL AND Email IN (${list.map(()=>'?').join(',')})`,list);if(r.affectedRows)console.error(`[Mi Casa] ${r.affectedRows} usuario(s) promovido(s) a ADMIN por ADMIN_EMAILS`);}catch(e:any){console.error('[Mi Casa] ADMIN_EMAILS:',e?.message);}}
  /**
-  * Acceso: correo confirmado y cuenta aprobada (anunciantes). Ya no hay membresías: usar la plataforma no tiene costo.
+  * Bloqueo por membresía: si el usuario (no admin) tiene pagos registrados y el
+  * último periodo ya venció, no puede entrar. Sin pagos registrados no se bloquea.
   */
  private async assertMembership(u:any){if(u&&u.Role!=='ADMIN'&&!u.EmailVerifiedAt)throw new ForbiddenException({statusCode:403,code:'EMAIL_NOT_VERIFIED',message:`Primero confirma tu correo: te enviamos un enlace a ${u.Email}. Si no lo ves, revisa la carpeta de spam o pide uno nuevo.`});if(u?.ApprovalStatus==='PENDING')throw new ForbiddenException({statusCode:403,code:'ACCOUNT_PENDING',message:'Tu correo ya está confirmado y tu cuenta está en revisión. El administrador de Mi Casa la aprobará pronto y te avisaremos por correo.'});if(u?.ApprovalStatus==='REJECTED')throw new ForbiddenException('Tu solicitud de cuenta no fue aprobada. Si crees que es un error, contacta a Mi Casa.');}
  /** Aviso a los administradores: hay una cuenta profesional por aprobar. */

@@ -9,6 +9,7 @@ import { EngagementService } from '../engagement/engagement.service';
 import { DatabaseService, Queryable } from '../database/database.service';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
+import { membershipEndSql, ownerActiveSql } from '../panel/membership';
 import { CustomFieldsService } from './custom-fields.service';
 
 const WITH_IMAGES = `SELECT p.*,i.Id AS ImageId,i.Url AS ImageUrl,i.Alt AS ImageAlt,i.Label AS ImageLabel,i.Position AS ImagePosition`;
@@ -38,6 +39,9 @@ export class PropertiesService implements OnModuleInit {
   private async assertApproved(userId: string) {
     const [u] = await this.db.query<any>('SELECT ApprovalStatus FROM Users WHERE Id=? LIMIT 1', [userId]);
     if (u && u.ApprovalStatus !== 'APPROVED') throw new ForbiddenException('Tu cuenta está en revisión. Podrás publicar en cuanto el administrador la apruebe.');
+    // Membresía vencida: no puede crear ni editar propiedades hasta renovarla.
+    const [m] = await this.db.query<any>(`SELECT ${membershipEndSql('?')} < UTC_DATE() AS expired`, [userId, userId]);
+    if (m && Number(m.expired) === 1) throw new ForbiddenException('Tu membresía venció. Renuévala en "Mi membresía" para volver a publicar.');
   }
 
   private checkPrices(operation: string, rentPrice?: number | null) {
@@ -159,7 +163,7 @@ export class PropertiesService implements OnModuleInit {
   async publicList(q: any) {
     const map = q.view === 'map';
     const page = map ? 1 : Math.max(1, Number(q.page) || 1), take = map ? 500 : Math.min(30, Math.max(1, Number(q.take) || 12));
-    const where: string[] = [`p.Status='PUBLISHED'`, PUBLIC_AVAILABILITY], params: any[] = [];
+    const where: string[] = [`p.Status='PUBLISHED'`, PUBLIC_AVAILABILITY, ownerActiveSql()], params: any[] = [];
     if (map) where.push('p.Latitude IS NOT NULL AND p.Longitude IS NOT NULL');
     const like = (col: string, v: any, max: number) => { where.push(`${col} LIKE CONCAT('%',?,'%')`); params.push(String(v).slice(0, max)); };
     if (q.municipality) like('p.Municipality', q.municipality, 80);
@@ -202,7 +206,7 @@ export class PropertiesService implements OnModuleInit {
 
   /** Ficha pública. Las rentadas o vendidas siguen accesibles por enlace (con aviso), pero no salen en el catálogo. */
   async bySlug(slug: string) {
-    const rows = await this.db.query(`${WITH_IMAGES} FROM Properties p LEFT JOIN PropertyImages i ON i.PropertyId=p.Id WHERE p.Slug=? AND p.Status='PUBLISHED' ORDER BY i.Position`, [slug]);
+    const rows = await this.db.query(`${WITH_IMAGES} FROM Properties p LEFT JOIN PropertyImages i ON i.PropertyId=p.Id WHERE p.Slug=? AND p.Status='PUBLISHED' AND ${ownerActiveSql()} ORDER BY i.Position`, [slug]);
     return this.publicDetail(rows);
   }
 

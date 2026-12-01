@@ -16,7 +16,7 @@ const RULES: Rule[] = [
   { name: 'leads', method: 'POST', re: /^\/api\/v1\/leads$/, max: 10, windowMs: 10 * MIN, message: 'Enviaste muchos mensajes seguidos. Espera unos minutos.' },
   { name: 'reservations', method: 'POST', re: /^\/api\/v1\/reservations$/, max: 15, windowMs: 60 * MIN, message: 'Demasiadas solicitudes de reserva. Inténtalo más tarde.' },
   { name: 'quote', method: 'POST', re: /^\/api\/v1\/reservations\/quote$/, max: 120, windowMs: 5 * MIN, message: 'Demasiadas cotizaciones seguidas. Espera un momento.' },
-  { name: 'uploads', method: 'POST', re: /^\/api\/v1\/(uploads\/(images|videos)|reservations\/[^/]+\/documents)$/, max: 120, windowMs: 15 * MIN, message: 'Demasiados archivos subidos seguidos. Espera un momento.' },
+  { name: 'uploads', method: 'POST', re: /^\/api\/v1\/(uploads\/(images|videos)|reservations\/[^/]+\/documents|panel\/membership\/receipt)$/, max: 120, windowMs: 15 * MIN, message: 'Demasiados archivos subidos seguidos. Espera un momento.' },
   { name: 'events', method: 'POST', re: /^\/api\/v1\/fanpages\/public\/[^/]+\/events$/, max: 60, windowMs: MIN, message: 'Demasiadas solicitudes.' },
   { name: 'watch', method: 'POST', re: /^\/api\/v1\/watches\//, max: 30, windowMs: 15 * MIN, message: 'Demasiadas solicitudes. Inténtalo más tarde.' },
 ];

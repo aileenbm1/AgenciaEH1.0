@@ -77,7 +77,7 @@ export class AdminService {
       reservations: { count: n(resvN.n), items: resv.map((r: any) => ({ id: r.Id, kind: r.Kind, checkIn: dateOnly(r.CheckIn), checkOut: dateOnly(r.CheckOut), guests: r.Guests, total: n(r.Total), title: r.Title, guest: r.Guest })) },
       accounts: { count: n(accountsN.n), items: accounts.map((r: any) => ({ id: r.Id, fullName: r.FullName, role: r.Role })) },
       leads: { count: n(leadsN.n), titles: leads.map((r: any) => r.Title).filter(Boolean) },
-      memberships: { count: n(expN.n), items: expiring.map((r: any) => ({ fullName: r.FullName, periodEnd: dateOnly(r.PeriodEnd) })) },
+      memberships: { count: n(expN.n), receipts: n((await this.db.query<any>("SELECT COUNT(*) AS n FROM MembershipReceipts WHERE Status='PENDING'"))[0]?.n), items: expiring.map((r: any) => ({ fullName: r.FullName, periodEnd: dateOnly(r.PeriodEnd) })) },
     };
   }
 

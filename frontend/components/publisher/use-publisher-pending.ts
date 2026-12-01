@@ -40,7 +40,8 @@ export function usePublisherPending(enabled = true) {
     reservas: data.reservations.length + data.receipts.length + data.payDue.length,
     mensajes: data.messages.length + data.visits.length,
     propiedades: data.drafts.length + data.rejected.length + (data.waitlist || []).filter(w => w.soon).length + (data.stale || []).length,
-  } : { reservas: 0, mensajes: 0, propiedades: 0 };
-  const total = counts.reservas + counts.mensajes + counts.propiedades;
+    membresia: data.membership.status === 'expiring' || data.membership.status === 'expired' || data.membership.status === 'none' ? 1 : 0,
+  } : { reservas: 0, mensajes: 0, propiedades: 0, membresia: 0 };
+  const total = counts.reservas + counts.mensajes + counts.propiedades + counts.membresia;
   return { data, counts, total, reload: () => load(true) };
 }

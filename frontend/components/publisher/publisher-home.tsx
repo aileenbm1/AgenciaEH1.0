@@ -42,6 +42,7 @@ export default function PublisherHome({ user }: { user: SessionUser }) {
       if (navigator.share) await navigator.share({ title: 'Mi perfil en Mi Casa', url }); else { await navigator.clipboard.writeText(url); setMsg('Enlace de tu perfil copiado. Pégalo en WhatsApp o en tus redes.'); }
     } catch { /* cancelado */ }
   }
+  const m = p?.membership;
 
   return <PublisherShell user={user} active="inicio">
     <div className="adm-top">
@@ -79,7 +80,11 @@ export default function PublisherHome({ user }: { user: SessionUser }) {
         {p.rejected.map(r => <Todo key={r.id} n={1} tone="urg" title={`Requiere cambios: ${r.title}`} detail={r.note ? `Qué corregir: ${r.note}` : 'El administrador pidió cambios.'} href="/panel/agente/propiedades" action="Corregir" />)}
         {p.messages.length > 0 && <Todo n={p.messages.length} tone="info" title={p.messages.length === 1 ? 'Mensaje sin responder' : 'Mensajes sin responder'} detail={`${p.messages[0].name}${p.messages[0].title ? ` pregunta por ${p.messages[0].title}` : ''}${p.messages.length > 1 ? ` · ${p.messages.length - 1} más` : ''}`} href="/panel/prospectos" action="Responder" />}
         {p.drafts.slice(0, 2).map(d => <Todo key={d.id} n={1} tone="warn" title="Borrador sin terminar" detail={`${d.title}${d.missing.length ? `: falta ${d.missing.join(', ')}` : ': listo para enviar a revisión'}`} href="/panel/agente/propiedades" action={d.missing.length ? 'Completar' : 'Enviar'} />)}
-        {total === 0 && <Todo n={null} tone="ok" title="Todo al día" detail="No hay reservas, mensajes ni propiedades pendientes." />}
+        {m && (m.status === 'expired' ? <Todo n={null} tone="urg" title="Tu membresía venció" detail={`Venció el ${m.periodEnd ? longDay(m.periodEnd) : ''}. Renuévala para que tus propiedades sigan publicadas.`} href="/panel/membresia" action="Cómo renovar" primary />
+          : m.status === 'expiring' ? <Todo n={m.daysLeft} tone="warn" title={`Tu membresía vence en ${m.daysLeft} día${m.daysLeft === 1 ? '' : 's'}`} detail={`Vence el ${m.periodEnd ? longDay(m.periodEnd) : ''}. Renuévala a tiempo para no perder el acceso.`} href="/panel/membresia" action="Cómo renovar" />
+          : m.status === 'none' ? <Todo n={null} tone="info" title="Aún no tienes membresía registrada" detail="El administrador la registra cuando recibe tu pago." href="/panel/membresia" action="Ver cómo pagar" />
+          : <Todo n={null} tone="ok" title="Tu membresía está activa" detail={`Vence el ${m.periodEnd ? longDay(m.periodEnd) : ''}${m.plan ? ` · Plan ${m.plan.toLowerCase()}` : ''}`} />)}
+        {total === 0 && m?.status === 'active' && <Todo n={null} tone="ok" title="Todo al día" detail="No hay reservas, mensajes ni propiedades pendientes." />}
       </div>}
     </section>
 

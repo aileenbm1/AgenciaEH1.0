@@ -39,9 +39,9 @@ export default function HowItWorksContent() {
       <details><summary>¿Cuál es la diferencia entre agente y agencia?</summary><p>Ambos publican con el mismo flujo. La agencia (y la desarrolladora) representa a una empresa: ve los prospectos y acepta las reservas de todo su equipo. El administrador crea todas estas cuentas y liga a cada agente con su agencia.</p></details>
       <details><summary>¿Por qué mi propiedad no aparece en el catálogo?</summary><p>Solo se muestran las propiedades aprobadas. Revisa su estado en “Mis propiedades”: si está en borrador, envíala a revisión; si fue rechazada, corrígela y reenvíala.</p></details>
       <details><summary>¿Necesito cuenta para buscar propiedades?</summary><p>No. El catálogo, compartir y escribir al asesor son públicos. Para guardar favoritos, búsquedas y reservar sí se necesita cuenta.</p></details>
-      <details><summary>¿Quién crea las cuentas?</summary><p>Solo los compradores/inquilinos se registran solos. Las cuentas de agentes, agencias, desarrolladoras y administradores las crea únicamente el administrador.</p></details>
+      <details><summary>¿Quién crea las cuentas?</summary><p>Todos se registran solos y confirman su correo. Las cuentas de agentes, agencias y desarrolladoras además necesitan la aprobación del administrador. El administrador también puede crear cuentas.</p></details>
       <details><summary>¿Cómo funciona rentar o apartar?</summary><p>Todo es en línea: solicitud, aprobación, chat y documentos. Solo el pago es fuera de la plataforma, por transferencia o en persona; el agente, la agencia o el administrador acepta la solicitud y registra el pago.</p></details>
-      <details><summary>¿Cuánto cuesta anunciar?</summary><p>Usar Mi Casa no tiene costo: registrarte, publicar y recibir reservas es gratis.</p></details>
+      <details><summary>¿Cuánto cuesta anunciar?</summary><p>Agentes, agencias y desarrolladoras pagan una membresía (mensual, semestral o anual) por transferencia o en efectivo. Desde “Mi membresía” ven el precio, copian los datos para pagar y suben su comprobante; el administrador lo aprueba y la membresía se activa. Si vence, sus propiedades se ocultan hasta renovarla.</p></details>
     </section>
   </main>;
 }

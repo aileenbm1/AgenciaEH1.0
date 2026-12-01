@@ -2,14 +2,14 @@
 import { ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Building2, CalendarDays, CircleHelp, ExternalLink, House, LayoutTemplate, LogOut, Menu, MessageSquare, Palette, SlidersHorizontal, Users, Wallet, X } from 'lucide-react';
+import { BadgeCheck, Building2, CalendarDays, CircleHelp, ExternalLink, House, LayoutTemplate, LogOut, Menu, MessageSquare, Palette, SlidersHorizontal, Users, Wallet, X } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import AccountCard from '@/components/account-card';
 import UserAvatar from '@/components/user-avatar';
 import { SessionUser, signOut } from '@/lib/auth';
 import { usePending } from './use-pending';
 
-export type AdminSection = 'inicio' | 'propiedades' | 'reservas' | 'personas' | 'pagos' | 'mensajes' | 'sitio' | 'fanpages' | 'campos' | 'ayuda';
+export type AdminSection = 'inicio' | 'propiedades' | 'reservas' | 'personas' | 'pagos' | 'membresias' | 'mensajes' | 'sitio' | 'fanpages' | 'campos' | 'ayuda';
 
 /** Menú lateral del administrador (en celular, un menú que se abre con ☰). */
 export default function AdminShell({ user, active, children }: { user: SessionUser; active: AdminSection; children: ReactNode }) {
@@ -33,6 +33,7 @@ export default function AdminShell({ user, active, children }: { user: SessionUs
       {item('reservas', '/panel/reservas', CalendarDays, 'Reservas', data ? data.reservations.count + (data.payDue.length ? 1 : 0) : undefined)}
       {item('pagos', '/panel/admin/datos-de-pago', Wallet, 'Datos para recibir pagos')}
       {item('personas', '/panel/admin/personas', Users, 'Personas', data?.accounts.count)}
+      {item('membresias', '/panel/admin/pagos', BadgeCheck, 'Membresías', data ? (data.memberships.count + (data.memberships.receipts || 0)) || undefined : undefined)}
       {item('mensajes', '/panel/prospectos', MessageSquare, 'Mensajes de interesados', data?.leads.count)}
       <div className="adm-grp">TU SITIO</div>
       {item('sitio', '/panel/admin/sitio', Palette, 'Editar el sitio')}

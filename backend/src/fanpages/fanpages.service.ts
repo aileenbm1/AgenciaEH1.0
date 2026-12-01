@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException,
 import { randomUUID } from 'crypto';
 import { DatabaseService } from '../database/database.service';
 import { MailService } from '../mail/mail.service';
+import { ownerActiveSql } from '../panel/membership';
 import { Block, cleanBlocks, cleanTheme, DEFAULT_THEME, defaultBlocks, SEED_TEMPLATES, Theme } from './fanpage-blocks';
 
 type FanpageSettings = { roles: string[]; requireApproval: boolean };
@@ -63,7 +64,7 @@ export class FanpagesService implements OnModuleInit {
 
   // ───────────── Público ─────────────
   async publicBySlug(slug: string) {
-    const [p] = await this.db.query<any>("SELECT Id FROM Properties WHERE Slug=? AND Status='PUBLISHED'", [slug]);
+    const [p] = await this.db.query<any>(`SELECT p.Id FROM Properties p WHERE p.Slug=? AND p.Status='PUBLISHED' AND ${ownerActiveSql()}`, [slug]);
     if (!p) throw new NotFoundException('Propiedad no encontrada.');
     const [f] = await this.db.query<any>("SELECT Theme, Blocks FROM Fanpages WHERE PropertyId=? AND Blocks IS NOT NULL", [p.Id]);
     return f ? { custom: true, theme: cleanTheme(parse(f.Theme, DEFAULT_THEME)), blocks: parse<Block[]>(f.Blocks, defaultBlocks()) } : { custom: false, theme: DEFAULT_THEME, blocks: defaultBlocks() };
@@ -73,7 +74,7 @@ export class FanpagesService implements OnModuleInit {
   async track(slug: string, d: any, ip: string) {
     const kind = String(d?.kind || '').toUpperCase();
     if (!EVENT_KINDS.includes(kind)) throw new BadRequestException('Evento no válido.');
-    const [p] = await this.db.query<any>("SELECT Id FROM Properties WHERE Slug=? AND Status='PUBLISHED'", [slug]);
+    const [p] = await this.db.query<any>(`SELECT p.Id FROM Properties p WHERE p.Slug=? AND p.Status='PUBLISHED' AND ${ownerActiveSql()}`, [slug]);
     if (!p) throw new NotFoundException();
     // Límite por IP y una visita por persona cada 30 minutos.
     const now = Date.now(), key = `${ip}`, list = (this.hits.get(key) || []).filter((t) => now - t < 600000);

@@ -30,6 +30,7 @@ async function build(user: SessionUser): Promise<Summary> {
       { icon: '▦', label: 'Mi panel', href: panel, n: total },
       { icon: '✓', label: 'Revisar propiedades', href: '/panel/admin/propiedades', n: p?.review.count },
       { icon: '$', label: 'Reservas y pagos', href: '/panel/reservas', n: (p?.payDue.length || 0) + (p?.reservations.count || 0) },
+      { icon: '🏷', label: 'Membresías', href: '/panel/admin/pagos', n: (p?.memberships?.count || 0) + (p?.memberships?.receipts || 0) },
       { icon: '💳', label: 'Datos para recibir pagos', href: '/panel/admin/datos-de-pago' },
       { icon: '👥', label: 'Personas', href: '/panel/admin/personas', n: p?.accounts.count },
       { icon: '🖌', label: 'Editar el sitio', href: '/panel/admin/sitio' },
@@ -58,6 +59,7 @@ async function build(user: SessionUser): Promise<Summary> {
   }
   const p = await authJson<any>('/panel/pending').catch(() => null);
   const msgs = p ? p.messages.length + p.visits.length : 0;
+  const memb = p && ['expiring', 'expired', 'none'].includes(p.membership.status);
   const items: SummaryItem[] = !p ? [] : [
     { n: p.reservations.length, label: pl(p.reservations.length, 'reserva por aprobar', 'reservas por aprobar'), href: '/panel/reservas', warn: true },
     { n: p.receipts.length, label: pl(p.receipts.length, 'comprobante por revisar', 'comprobantes por revisar'), href: p.receipts.length === 1 ? `/panel/reservas/${p.receipts[0].reservationId}` : '/panel/reservas', warn: true },
@@ -66,6 +68,7 @@ async function build(user: SessionUser): Promise<Summary> {
     { n: p.rejected.length, label: pl(p.rejected.length, 'propiedad por corregir', 'propiedades por corregir'), href: '/panel/agente/propiedades', warn: true },
     ...((p.stale || []).length ? [{ n: p.stale.length, label: p.stale.length === 1 ? 'anuncio por confirmar o reanudar' : 'anuncios por confirmar o reanudar', href: '/panel/agente/propiedades', warn: true }] : []),
     ...(p.waitlist || []).filter((w: any) => w.soon).slice(0, 2).map((w: any) => ({ n: w.watchers, label: `esperan “${w.title.length > 26 ? w.title.slice(0, 25) + '…' : w.title}” (se libera en ${w.daysLeft} día${w.daysLeft === 1 ? '' : 's'})`, href: '/panel/agente/propiedades', warn: true })),
+    { n: memb ? 1 : 0, label: p.membership.status === 'expired' ? 'membresía vencida' : p.membership.status === 'none' ? 'membresía por activar' : `membresía vence en ${p.membership.daysLeft} días`, href: '/panel/membresia' },
   ].filter(x => x.n > 0);
   const total = items.reduce((s, x) => s + x.n, 0);
   return { total, items, panel, menu: [

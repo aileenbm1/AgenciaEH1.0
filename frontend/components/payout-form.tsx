@@ -4,8 +4,8 @@ import { authJson } from '@/lib/auth';
 
 type Pay = { bank: string | null; clabe: string | null; holder: string | null; notes: string | null; amount?: string | null; whatsapp?: string | null };
 
-/** Datos bancarios para recibir transferencias de las reservas. */
-export default function PayoutForm({ endpoint, onSaved }: { endpoint: string; onSaved?: () => void }) {
+/** Datos bancarios para recibir transferencias (anunciante) o para cobrar membresías (administrador, con monto y WhatsApp). */
+export default function PayoutForm({ endpoint, membership = false, onSaved }: { endpoint: string; membership?: boolean; onSaved?: () => void }) {
   const [f, setF] = useState<Pay | null>(null);
   const [busy, setBusy] = useState(false); const [ok, setOk] = useState(''); const [err, setErr] = useState('');
   useEffect(() => { authJson<Pay>(endpoint).then(setF).catch(e => setErr(e.message)); }, [endpoint]);
@@ -23,8 +23,9 @@ export default function PayoutForm({ endpoint, onSaved }: { endpoint: string; on
       <label>CLABE interbancaria (18 dígitos)<input inputMode="numeric" maxLength={22} value={f.clabe || ''} onChange={set('clabe')} placeholder="012 345 67890123456 7" />
         {clabe.length > 0 && clabe.length !== 18 && <small className="auth-error">Lleva {clabe.length} de 18 dígitos.</small>}</label>
       <label>A nombre de<input maxLength={120} value={f.holder || ''} onChange={set('holder')} placeholder="Titular de la cuenta" /></label>
+      {membership && <label>WhatsApp para enviar comprobantes<input inputMode="tel" maxLength={25} value={f.whatsapp || ''} onChange={set('whatsapp')} placeholder="4771234567" /></label>}
     </div>
-    <label>Indicaciones (opcional)<textarea rows={2} maxLength={300} value={f.notes || ''} onChange={set('notes')} placeholder={'Ej. Pon tu nombre en el concepto. También acepto efectivo al entregar las llaves.'} /></label>
+    <label>Indicaciones (opcional)<textarea rows={2} maxLength={300} value={f.notes || ''} onChange={set('notes')} placeholder={membership ? 'Ej. También puedes pagar en efectivo en nuestra oficina.' : 'Ej. Pon tu nombre en el concepto. También acepto efectivo al entregar las llaves.'} /></label>
     {err && <div className="notice" role="alert">{err}</div>}
     {ok && <div className="notice ok" role="status">{ok}</div>}
     <button className="button button-navy" disabled={busy}>{busy ? 'Guardando…' : 'Guardar datos'}</button>

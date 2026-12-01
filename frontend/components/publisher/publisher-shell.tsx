@@ -2,21 +2,23 @@
 import { ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Building2, CalendarDays, ChartColumn, CircleHelp, Ellipsis, ExternalLink, House, Landmark, LogOut, MessageSquare, UserRound, UsersRound, X } from 'lucide-react';
+import { BadgeCheck, Building2, CalendarDays, ChartColumn, CircleHelp, Ellipsis, ExternalLink, House, Landmark, LogOut, MessageSquare, UserRound, UsersRound, X } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import AccountCard from '@/components/account-card';
 import UserAvatar from '@/components/user-avatar';
 import { SessionUser, signOut } from '@/lib/auth';
 import { usePublisherPending } from './use-publisher-pending';
 
-export type PublisherSection = 'inicio' | 'propiedades' | 'reservas' | 'mensajes' | 'equipo' | 'perfil' | 'estadisticas' | 'pagos' | 'ayuda';
+export type PublisherSection = 'inicio' | 'propiedades' | 'reservas' | 'mensajes' | 'equipo' | 'perfil' | 'estadisticas' | 'membresia' | 'pagos' | 'ayuda';
 const HOME: Record<string, string> = { AGENT: '/panel/agente', AGENCY: '/panel/agencia', DEVELOPER: '/panel/desarrollador' };
 const ROLE_NAME: Record<string, string> = { AGENT: 'Asesor', AGENCY: 'Agencia', DEVELOPER: 'Desarrolladora' };
 
 /** Menú del anunciante: lateral en computadora; en celular, barra inferior con lo más usado y "Más". */
 export default function PublisherShell({ user, active, children }: { user: SessionUser; active: PublisherSection; children: ReactNode }) {
   const router = useRouter();
-  const { counts, total } = usePublisherPending();
+  const { data, counts, total } = usePublisherPending();
+  // Membresía vencida: el panel solo deja renovar ("Mi membresía").
+  const locked = data?.membership?.status === 'expired' && active !== 'membresia';
   const [open, setOpen] = useState(false);
   useEffect(() => { document.body.classList.add('admin-mode', 'pub-mode'); return () => document.body.classList.remove('admin-mode', 'pub-mode'); }, []);
   useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [open]);
@@ -39,6 +41,7 @@ export default function PublisherShell({ user, active, children }: { user: Sessi
       <div className="adm-grp">MI CUENTA</div>
       {item('perfil', '/panel/perfil-publico', UserRound, 'Perfil público')}
       {item('estadisticas', '/panel/estadisticas', ChartColumn, 'Estadísticas')}
+      {item('membresia', '/panel/membresia', BadgeCheck, 'Mi membresía', counts.membresia)}
       {item('pagos', '/panel/datos-de-pago', Landmark, 'Datos para recibir pagos')}
       <div className="adm-grp">AYUDA</div>
       {item('ayuda', '/panel/ayuda', CircleHelp, 'Cómo publicar')}
@@ -60,13 +63,18 @@ export default function PublisherShell({ user, active, children }: { user: Sessi
     </div>
     <div className="adm-desk">{side}</div>
     {open && <div className="adm-drawer" role="dialog" aria-modal="true" aria-label="Menú"><div className="adm-drawer-panel">{side}<button type="button" className="adm-drawer-x" onClick={() => setOpen(false)} aria-label="Cerrar menú"><X size={20} /></button></div><div className="adm-shade" onClick={() => setOpen(false)} /></div>}
-    <div className="adm-main">{children}</div>
+    <div className="adm-main">{locked ? <div className="mm-lock">
+      <span className="mm-lock-ico" aria-hidden>🔒</span>
+      <h1>Tu membresía venció</h1>
+      <p className="muted">{data?.membership?.periodEnd ? `Venció el ${new Date(data.membership.periodEnd + 'T12:00:00Z').toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. ` : ''}Tus propiedades no se muestran en el catálogo y tu panel está en pausa. Renueva tu membresía: en cuanto el administrador apruebe tu pago, todo vuelve a funcionar al instante.</p>
+      <Link className="button button-navy" href="/panel/membresia">Renovar mi membresía</Link>
+    </div> : children}</div>
     <nav className="pub-tabs" aria-label="Accesos rápidos">
       {tab('inicio', home, House, 'Inicio', total || undefined)}
       {tab('propiedades', '/panel/agente/propiedades', Building2, 'Propiedades', counts.propiedades)}
       {tab('reservas', '/panel/reservas', CalendarDays, 'Reservas', counts.reservas)}
       {tab('mensajes', '/panel/prospectos', MessageSquare, 'Mensajes', counts.mensajes)}
-      <button type="button" className={moreActive ? 'on' : ''} onClick={() => setOpen(true)}><span className="pub-tab-ic"><Ellipsis size={21} strokeWidth={1.75} aria-hidden /></span>Más</button>
+      <button type="button" className={moreActive ? 'on' : ''} onClick={() => setOpen(true)}><span className="pub-tab-ic"><Ellipsis size={21} strokeWidth={1.75} aria-hidden />{counts.membresia ? <i>{counts.membresia}</i> : null}</span>Más</button>
     </nav>
   </div>;
 }
