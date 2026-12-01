@@ -33,6 +33,11 @@ export class PanelService {
   }
   async getPayout(userId: string): Promise<PayInfo> {
     const [r] = await this.db.query<any>('SELECT Bank, Clabe, Holder, Notes FROM PayoutAccounts WHERE UserId=?', [userId]);
+    if (!r?.Clabe) {
+      // El administrador que capturó sus datos en la página vieja de membresías los ve aquí ya llenos (al guardar quedan en su cuenta).
+      const [u] = await this.db.query<any>('SELECT Role FROM Users WHERE Id=?', [userId]);
+      if (u?.Role === 'ADMIN') { const m = await this.membershipPayInfo(); if (m.clabe) return { bank: m.bank, clabe: m.clabe, holder: m.holder, notes: m.notes }; }
+    }
     return { bank: r?.Bank ?? null, clabe: r?.Clabe ?? null, holder: r?.Holder ?? null, notes: r?.Notes ?? null };
   }
   async savePayout(userId: string, d: any) {

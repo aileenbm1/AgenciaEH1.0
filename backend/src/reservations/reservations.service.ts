@@ -517,7 +517,14 @@ export class ReservationsService implements OnModuleInit, OnModuleDestroy {
     const [ag] = own ? [null] : await this.db.query<any>(`SELECT pa.Bank, pa.Clabe, pa.Holder, pa.Notes FROM AgentProfiles ap JOIN AgencyProfiles ag ON ag.Id=ap.AgencyId
       JOIN PayoutAccounts pa ON pa.UserId=ag.UserId WHERE ap.UserId=? AND pa.Clabe IS NOT NULL`, [ownerId]);
     const x = own || ag;
-    return x ? { bank: x.Bank || null, clabe: x.Clabe, holder: x.Holder || null, notes: x.Notes || null } : null;
+    if (x) return { bank: x.Bank || null, clabe: x.Clabe, holder: x.Holder || null, notes: x.Notes || null };
+    // Propiedades del administrador: si capturó sus datos en la página vieja ("Datos para cobrar membresías"), se usan esos.
+    const [o] = await this.db.query<any>("SELECT Role FROM Users WHERE Id=?", [ownerId]);
+    if (o?.Role === 'ADMIN') {
+      const [st] = await this.db.query<any>("SELECT V FROM SiteSettings WHERE K='membership.payinfo'");
+      try { const v = st?.V ? JSON.parse(st.V) : null; if (v?.clabe) return { bank: v.bank || null, clabe: String(v.clabe), holder: v.holder || null, notes: v.notes || null }; } catch { /* sin datos */ }
+    }
+    return null;
   }
 
   async upload(userId: string, role: string, id: string, file: Express.Multer.File | undefined, kind?: string, amount?: string) {
