@@ -516,3 +516,38 @@ CREATE TABLE IF NOT EXISTS PropertyEvents (
   INDEX IX_PropertyEvents_Property (PropertyId, CreatedAt),
   CONSTRAINT FK_PropertyEvents_Property FOREIGN KEY (PropertyId) REFERENCES Properties(Id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Módulos: secciones nuevas que crea el administrador sin programar (campos, dónde aparecen y quién agrega registros).
+CREATE TABLE IF NOT EXISTS SiteModules (
+  Id CHAR(36) NOT NULL,
+  Slug VARCHAR(60) NOT NULL,
+  Name VARCHAR(80) NOT NULL,
+  Icon VARCHAR(8) NULL,
+  Description VARCHAR(300) NULL,
+  Preset VARCHAR(20) NULL,
+  Fields MEDIUMTEXT NOT NULL,
+  Placements VARCHAR(200) NOT NULL,
+  Contributors VARCHAR(100) NOT NULL,
+  Enabled TINYINT(1) NOT NULL DEFAULT 1,
+  Position INT NOT NULL DEFAULT 0,
+  CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UpdatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT PK_SiteModules PRIMARY KEY (Id),
+  CONSTRAINT UQ_SiteModules_Slug UNIQUE (Slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Registros de cada módulo (una noticia, un proveedor, un testimonio…). Lo que suben los anunciantes queda PENDING hasta que el admin lo aprueba.
+CREATE TABLE IF NOT EXISTS SiteModuleEntries (
+  Id CHAR(36) NOT NULL,
+  ModuleId CHAR(36) NOT NULL,
+  OwnerId CHAR(36) NOT NULL,
+  Data MEDIUMTEXT NOT NULL,
+  Status VARCHAR(10) NOT NULL DEFAULT 'PENDING',
+  ReviewNote VARCHAR(300) NULL,
+  CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UpdatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT PK_SiteModuleEntries PRIMARY KEY (Id),
+  KEY IX_SiteModuleEntries_Module (ModuleId, Status, CreatedAt),
+  CONSTRAINT FK_SiteModuleEntries_Module FOREIGN KEY (ModuleId) REFERENCES SiteModules(Id) ON DELETE CASCADE,
+  CONSTRAINT FK_SiteModuleEntries_Owner FOREIGN KEY (OwnerId) REFERENCES Users(Id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

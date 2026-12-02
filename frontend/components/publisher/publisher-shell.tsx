@@ -2,14 +2,14 @@
 import { ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BadgeCheck, Building2, CalendarDays, ChartColumn, CircleHelp, Ellipsis, ExternalLink, House, Landmark, LogOut, MessageSquare, UserRound, UsersRound, X } from 'lucide-react';
+import { BadgeCheck, Building2, CalendarDays, ChartColumn, CircleHelp, Ellipsis, ExternalLink, House, Landmark, LogOut, MessageSquare, UserRound, UsersRound, X, Puzzle } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import AccountCard from '@/components/account-card';
 import UserAvatar from '@/components/user-avatar';
-import { SessionUser, signOut } from '@/lib/auth';
+import { SessionUser, signOut, authJson } from '@/lib/auth';
 import { usePublisherPending } from './use-publisher-pending';
 
-export type PublisherSection = 'inicio' | 'propiedades' | 'reservas' | 'mensajes' | 'equipo' | 'perfil' | 'estadisticas' | 'membresia' | 'pagos' | 'ayuda';
+export type PublisherSection = 'inicio' | 'propiedades' | 'reservas' | 'mensajes' | 'equipo' | 'perfil' | 'estadisticas' | 'membresia' | 'pagos' | 'modulos' | 'ayuda';
 const HOME: Record<string, string> = { AGENT: '/panel/agente', AGENCY: '/panel/agencia', DEVELOPER: '/panel/desarrollador' };
 const ROLE_NAME: Record<string, string> = { AGENT: 'Asesor', AGENCY: 'Agencia', DEVELOPER: 'Desarrolladora' };
 
@@ -20,6 +20,9 @@ export default function PublisherShell({ user, active, children }: { user: Sessi
   // Membresía vencida: el panel solo deja renovar ("Mi membresía").
   const locked = data?.membership?.status === 'expired' && active !== 'membresia';
   const [open, setOpen] = useState(false);
+  // "Módulos" solo aparece si el administrador le permite publicar en alguno.
+  const [hasModules, setHasModules] = useState(false);
+  useEffect(() => { authJson<unknown[]>('/panel/modules').then(l => setHasModules(l.length > 0)).catch(() => {}); }, []);
   useEffect(() => { document.body.classList.add('admin-mode', 'pub-mode'); return () => document.body.classList.remove('admin-mode', 'pub-mode'); }, []);
   useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [open]);
   const org = user.role === 'AGENCY' || user.role === 'DEVELOPER';
@@ -43,6 +46,7 @@ export default function PublisherShell({ user, active, children }: { user: Sessi
       {item('estadisticas', '/panel/estadisticas', ChartColumn, 'Estadísticas')}
       {item('membresia', '/panel/membresia', BadgeCheck, 'Mi membresía', counts.membresia)}
       {item('pagos', '/panel/datos-de-pago', Landmark, 'Datos para recibir pagos')}
+      {hasModules && item('modulos', '/panel/modulos', Puzzle, 'Módulos')}
       <div className="adm-grp">AYUDA</div>
       {item('ayuda', '/panel/ayuda', CircleHelp, 'Cómo publicar')}
     </nav>

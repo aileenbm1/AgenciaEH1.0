@@ -2,14 +2,14 @@
 import { ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BadgeCheck, Building2, CalendarDays, CircleHelp, ExternalLink, House, LayoutTemplate, LogOut, Menu, MessageSquare, Palette, SlidersHorizontal, Users, Wallet, X } from 'lucide-react';
+import { BadgeCheck, Building2, Puzzle, CalendarDays, CircleHelp, ExternalLink, House, LayoutTemplate, LogOut, Menu, MessageSquare, Palette, SlidersHorizontal, Users, Wallet, X } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import AccountCard from '@/components/account-card';
 import UserAvatar from '@/components/user-avatar';
 import { SessionUser, signOut } from '@/lib/auth';
 import { usePending } from './use-pending';
 
-export type AdminSection = 'inicio' | 'propiedades' | 'reservas' | 'personas' | 'pagos' | 'membresias' | 'mensajes' | 'sitio' | 'fanpages' | 'campos' | 'ayuda';
+export type AdminSection = 'inicio' | 'propiedades' | 'reservas' | 'personas' | 'pagos' | 'membresias' | 'modulos' | 'mensajes' | 'sitio' | 'fanpages' | 'campos' | 'ayuda';
 
 /** Menú lateral del administrador (en celular, un menú que se abre con ☰). */
 export default function AdminShell({ user, active, children }: { user: SessionUser; active: AdminSection; children: ReactNode }) {
@@ -38,6 +38,7 @@ export default function AdminShell({ user, active, children }: { user: SessionUs
       <div className="adm-grp">TU SITIO</div>
       {item('sitio', '/panel/admin/sitio', Palette, 'Editar el sitio')}
       {item('fanpages', '/panel/admin/fanpages', LayoutTemplate, 'Fanpages')}
+      {item('modulos', '/panel/admin/modulos', Puzzle, 'Módulos', data?.modules?.pending)}
       {item('campos', '/panel/admin/campos', SlidersHorizontal, 'Campos de propiedades')}
       <div className="adm-grp">AYUDA</div>
       {item('ayuda', '/como-funciona', CircleHelp, 'Cómo funciona')}

@@ -34,6 +34,7 @@ async function build(user: SessionUser): Promise<Summary> {
       { icon: '💳', label: 'Datos para recibir pagos', href: '/panel/admin/datos-de-pago' },
       { icon: '👥', label: 'Personas', href: '/panel/admin/personas', n: p?.accounts.count },
       { icon: '🖌', label: 'Editar el sitio', href: '/panel/admin/sitio' },
+      { icon: '🧩', label: 'Módulos', href: '/panel/admin/modulos', n: p?.modules?.pending },
       { icon: '👤', label: 'Mi cuenta (teléfono y WhatsApp)', href: '/cuenta' },
       { icon: '❔', label: 'Ayuda (cómo funciona)', href: '/como-funciona' },
     ] };

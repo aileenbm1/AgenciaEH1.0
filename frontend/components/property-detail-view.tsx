@@ -1,4 +1,5 @@
 import { reviewProperty } from '@/lib/reservations';
+import ModuleBlocks from '@/components/modules/module-blocks';
 import Link from 'next/link';
 import { ApiProperty, OPERATION_LABEL, toCard } from '@/lib/properties';
 import { AVAILABILITY } from '@/lib/roles';
@@ -57,6 +58,7 @@ export default function PropertyDetailView({ raw, preview = false }: { raw: ApiP
           {plans.map((pl, k) => <figure key={pl.url + k} className="floor-plan"><img src={pl.url} alt={`Plano de ${p.title}`} />
             <figcaption>{[raw.builtArea ? `${Number(raw.builtArea)} m² de construcción` : '', raw.landArea ? `${Number(raw.landArea)} m² de terreno` : '', raw.bedrooms ? `${raw.bedrooms} recámaras` : '', raw.bathrooms ? `${raw.bathrooms} baños` : ''].filter(Boolean).join(' · ')}</figcaption></figure>)}
         </section>}
+        <ModuleBlocks place="property" />
       </div>
       <aside className="detail-aside">
         {raw.priceMode === 'HIDE' || !(p.price > 0) ? <div className="detail-price ask">Precio a consultar{!preview && !closed && <a className="button button-gold" href="#contacto">Pídeme el precio</a>}</div>

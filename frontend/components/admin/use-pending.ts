@@ -9,6 +9,7 @@ export type Pending = {
   reservations: { count: number; items: { id: string; kind: string; checkIn: string | null; checkOut: string | null; guests: number | null; total: number; title: string; guest: string }[] };
   accounts: { count: number; items: { id: string; fullName: string; role: string }[] };
   leads: { count: number; titles: string[] };
+  modules?: { pending: number };
   memberships: { count: number; receipts?: number; items: { fullName: string; periodEnd: string }[] };
 };
 
@@ -30,6 +31,6 @@ export function usePending() {
     window.addEventListener('admin:pending', h);
     return () => window.removeEventListener('admin:pending', h);
   }, [load]);
-  const total = data ? (data.payDue.length ? 1 : 0) + data.review.count + data.reservations.count + data.accounts.count + data.leads.count + (data.memberships.receipts || 0) : 0;
+  const total = data ? (data.payDue.length ? 1 : 0) + data.review.count + data.reservations.count + data.accounts.count + data.leads.count + (data.memberships.receipts || 0) + (data.modules?.pending || 0) : 0;
   return { data, total, reload: () => load(true) };
 }

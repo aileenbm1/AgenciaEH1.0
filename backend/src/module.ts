@@ -2,10 +2,11 @@ import { Module, Controller, Get } from '@nestjs/common'; import { AuthModule } 
 import { PanelModule } from './panel/panel.module';
 import { WatchesModule } from './watches/watches.module';
 import { SiteModule } from './site/site.module';
+import { ModulosModule } from './modulos/modulos.module';
 @Controller('health') class HealthController {
   constructor(private readonly db: DatabaseService, private readonly mail: MailService) {}
   @Get() check() { return { status: this.db.schema.ok ? 'ok' : 'degradado', service: 'agencia-eh-api', version: '0.19.0', database: 'mysql', tablas: this.db.schema, fotos: fotosStatus(), correo: this.mail.status }; }
 }
-@Module({imports:[DatabaseModule,MailModule,WatchesModule,EngagementModule,ReservationsModule,FanpagesModule,SiteModule,PanelModule,AdminModule,UsersModule,AuthModule,PropertiesModule,UploadsModule],controllers:[HealthController]}) export class AppModule{}
+@Module({imports:[DatabaseModule,MailModule,ModulosModule,WatchesModule,EngagementModule,ReservationsModule,FanpagesModule,SiteModule,PanelModule,AdminModule,UsersModule,AuthModule,PropertiesModule,UploadsModule],controllers:[HealthController]}) export class AppModule{}
 
 function fotosStatus() { try { mediaRoot(); return { ok: true }; } catch (e: any) { return { ok: false, error: e?.message }; } }

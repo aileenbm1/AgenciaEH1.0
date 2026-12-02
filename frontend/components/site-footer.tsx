@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ModuleNavLinks } from "@/components/modules/module-blocks";
 import { Facebook, Instagram, Linkedin, Youtube, Twitter, Music2 } from "lucide-react";
 import { MUNICIPALITIES } from "@/lib/roles";
 import { DEFAULT_SITE, SiteConfig, Social, SOCIAL_LABEL, tokens, waLink } from "@/lib/site";
@@ -26,6 +27,7 @@ export function SiteFooter({ site = DEFAULT_SITE }: { site?: SiteConfig }) {
         {col.auto === 'municipios'
           ? MUNICIPALITIES.slice(0, 5).map(m => <Link key={m} href={`/propiedades?municipality=${encodeURIComponent(m)}`}>{m}</Link>)
           : col.links.map((l, j) => <SiteA key={j} href={l.href}>{l.label}</SiteA>)}
+        {i === 0 && <ModuleNavLinks place="footer" />}
         {i === f.columns.length - 1 && <>
           {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
           {c.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`}>{c.phone}</a>}

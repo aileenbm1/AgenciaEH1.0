@@ -1,4 +1,5 @@
 "use client";
+import { ModuleNavLinks } from './modules/module-blocks';
 import Link from "next/link";
 import UserAvatar from './user-avatar';
 import { useRouter } from "next/navigation";
@@ -35,6 +36,7 @@ export function SiteHeader({ site = DEFAULT_SITE }: { site?: SiteConfig }) {
     <nav>
       {site.header.links.map((l, i) => <SiteA key={i} href={l.href}>{l.label}</SiteA>)}
       {site.extra.filter(p => p.inHeader).map(p => <Link key={p.slug} href={`/p/${p.slug}`}>{p.title}</Link>)}
+      <ModuleNavLinks place="menu" />
     </nav>
     <div className="header-actions">
       {loading ? null : user && role ? <>
