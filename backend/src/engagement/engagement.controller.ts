@@ -19,6 +19,8 @@ export class LeadsController {
   }
   @Get('mine') @UseGuards(JwtAuthGuard, RolesGuard) @Roles('AGENT', 'AGENCY', 'DEVELOPER', 'ADMIN') mine(@Req() r: any, @Query('scope') scope?: string) { return this.svc.myLeads(r.user.sub, r.user.role, scope); }
   @Get('sent') @UseGuards(JwtAuthGuard) sent(@Req() r: any) { return this.svc.sentLeads(r.user.sub); }
+  @Post(':id/message') @UseGuards(JwtAuthGuard) buyerMessage(@Req() r: any, @Param('id', ParseUUIDPipe) id: string, @Body() d: any) { return this.svc.buyerMessage(r.user.sub, id, d || {}); }
+  @Post(':id/reply') @UseGuards(JwtAuthGuard, RolesGuard) @Roles('AGENT', 'AGENCY', 'DEVELOPER', 'ADMIN') reply(@Req() r: any, @Param('id', ParseUUIDPipe) id: string, @Body() d: any) { return this.svc.replyLead(r.user.sub, r.user.role, id, d || {}); }
   @Patch(':id') @UseGuards(JwtAuthGuard, RolesGuard) @Roles('AGENT', 'AGENCY', 'DEVELOPER', 'ADMIN') update(@Req() r: any, @Param('id', ParseUUIDPipe) id: string, @Body() d: UpdateLeadDto) { return this.svc.updateLead(r.user.sub, r.user.role, id, d); }
 }
 

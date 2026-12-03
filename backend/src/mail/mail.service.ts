@@ -32,7 +32,7 @@ export class MailService {
   private from() { return env('MAIL_FROM') || `Mi Casa <${env('SMTP_USER')}>`; }
 
   /** Envía en segundo plano: la respuesta HTTP no espera ni revela si el correo existe. */
-  private send(to: string, subject: string, title: string, intro: string, button: string, path: string, footnote: string) {
+  private send(to: string, subject: string, title: string, intro: string, button: string, path: string, footnote: string, replyTo?: string) {
     const link = `${this.siteUrl()}${path}`;
     if (!this.transporter) {
       if (env('NODE_ENV') !== 'production') console.info(`[Mi Casa · ${subject}] ${link}`);
@@ -45,13 +45,13 @@ export class MailService {
 <tr><td style="background:#16213a;padding:22px 28px;color:#f7f5f0;font:600 20px Georgia,serif;letter-spacing:.04em">MI CASA</td></tr>
 <tr><td style="padding:30px 28px">
 <h1 style="margin:0 0 14px;font:600 24px Georgia,serif;color:#16213a">${escapeHtml(title)}</h1>
-<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4a5260">${escapeHtml(intro)}</p>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4a5260;white-space:pre-line">${escapeHtml(intro)}</p>
 <a href="${link}" style="display:inline-block;background:#16213a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:14px 26px;border-radius:6px">${escapeHtml(button)}</a>
 <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#737373">${escapeHtml(footnote)}</p>
 <p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#9a9a9a;word-break:break-all">Si el botón no funciona, copia este enlace en tu navegador:<br>${link}</p>
 </td></tr></table></td></tr></table></body></html>`;
     const text = `${title}\n\n${intro}\n\n${button}: ${link}\n\n${footnote}`;
-    this.transporter.sendMail({ from: this.from(), to, subject, html, text })
+    this.transporter.sendMail({ from: this.from(), to, subject, html, text, ...(replyTo ? { replyTo } : {}) })
       .then(() => { this.status.lastOk = new Date().toISOString(); this.status.lastError = undefined; })
       .catch((err: any) => {
         this.status.lastError = `${new Date().toISOString()} ${err?.code || ''} ${err?.response || err?.message || err}`.trim();
@@ -108,6 +108,12 @@ export class MailService {
   }
 
   /** Aviso genérico con botón a una ruta del sitio (reservas, chat). */
+  /** Mensaje del chat de un prospecto (en cualquier dirección). Reply-To al remitente: si contestan el correo, le llega directo. */
+  sendChatMessage(to: string, fromName: string, replyTo: string | undefined, propertyTitle: string, body: string, button: string, path: string, footnote: string) {
+    this.send(to, `Mensaje de ${fromName}${propertyTitle ? ` · ${propertyTitle}` : ''} · Mi Casa`, `${fromName} te escribió`, body, button, path, footnote, replyTo);
+    return !!this.transporter;
+  }
+
   notify(to: string, subject: string, title: string, intro: string, button: string, path: string, footnote = 'Recibes este aviso por tu actividad en Mi Casa.') {
     this.send(to, subject, title, intro, button, path, footnote);
   }

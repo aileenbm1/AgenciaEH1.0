@@ -6,7 +6,8 @@ import { mxn, priceText } from '@/lib/data';
 
 type Fav = { id: string; slug: string; title: string; operation: 'RENT' | 'SALE'; price: number | string; priceMode?: string; priceSuffix?: string | null; municipality: string; neighborhood?: string | null; available: boolean; images: { url: string }[] };
 type Search = { id: string; name: string; query: Record<string, string>; alerts: boolean; lastNotifiedAt?: string | null };
-type Sent = { id: string; kind: 'MESSAGE' | 'VISIT'; status: string; visitAt?: string | null; createdAt: string; property: { title: string; slug: string } | null; assignedTo: { fullName: string } | null };
+type Sent = { id: string; kind: 'MESSAGE' | 'VISIT'; status: string; visitAt?: string | null; createdAt: string; message?: string | null; property: { title: string; slug: string } | null; assignedTo: { fullName: string } | null;
+  replies?: { channel: string; fromBuyer: boolean; body: string; createdAt: string; by: string }[] };
 const STATUS: Record<string, string> = { NEW: 'Enviada', CONTACTED: 'El asesor te contactó', VISIT_SCHEDULED: 'En seguimiento', CLOSED: 'Cerrada', LOST: 'Cerrada' };
 const LABELS: Record<string, string> = { operation: '', municipality: '', propertyType: '', minPrice: 'desde', maxPrice: 'hasta', bedrooms: 'recámaras', search: '', neighborhood: '' };
 const describe = (q: Record<string, string>) => Object.entries(q).map(([k, v]) => k === 'operation' ? (v === 'RENT' ? 'Renta' : 'Venta') : k.endsWith('Price') ? `${LABELS[k]} ${mxn(Number(v))}` : k === 'bedrooms' ? `${v}+ ${LABELS[k]}` : v).join(' · ');
@@ -53,14 +54,38 @@ export default function BuyerSections() {
     </section>
     <section id="solicitudes" className="admin-section">
       <h2 className="panel-subtitle">Mis mensajes {sent && <em className="count">{sent.length}</em>}</h2>
-      {sent === null ? <p className="muted">Cargando…</p> : sent.length === 0 ? <div className="empty-start">Cuando escribas a un asesor desde una propiedad, aquí verás en qué va.</div>
-        : <div className="table-wrap"><table className="admin-table">
-          <thead><tr><th>Propiedad</th><th>Tipo</th><th>Estado</th></tr></thead>
-          <tbody>{sent.map(l => <tr key={l.id}>
-            <td>{l.property ? <Link href={`/propiedades/${l.property.slug}`}>{l.property.title}</Link> : 'Propiedad eliminada'}<small>{fmt(l.createdAt)}{l.assignedTo ? ` · ${l.assignedTo.fullName}` : ''}</small></td>
-            <td>{l.kind === 'VISIT' ? <>Visita<small>{fmt(l.visitAt)}</small></> : 'Mensaje'}</td>
-            <td><i className={`status-pill ${l.status === 'VISIT_SCHEDULED' ? 'ok' : l.status === 'NEW' ? 'warn' : 'neutral'}`}>{STATUS[l.status] || l.status}</i></td>
-          </tr>)}</tbody></table></div>}
+      {sent === null ? <p className="muted">Cargando…</p> : sent.length === 0 ? <div className="empty-start">Cuando escribas al dueño o asesor de una propiedad, aquí verás su respuesta y podrás seguir platicando.</div>
+        : <div className="lead-list">{sent.map(l => <BuyerChat key={l.id} lead={l} onSaved={nl => setSent(list => (list || []).map(x => x.id === nl.id ? nl : x))} />)}</div>}
     </section>
   </>;
+}
+
+/** Chat del comprador con el dueño o asesor de la propiedad. */
+function BuyerChat({ lead, onSaved }: { lead: Sent; onSaved: (l: Sent) => void }) {
+  const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const replies = lead.replies || [];
+  const who = lead.assignedTo?.fullName || 'el anunciante';
+  const unread = replies.length > 0 && !replies[replies.length - 1].fromBuyer;
+  async function send(e: React.FormEvent) {
+    e.preventDefault(); if (text.trim().length < 2) return;
+    setBusy(true); setErr('');
+    try { onSaved(await authJson<Sent>(`/leads/${lead.id}/message`, { method: 'POST', body: JSON.stringify({ body: text }) })); setText(''); }
+    catch (x) { setErr(x instanceof Error ? x.message : 'No se pudo enviar.'); } finally { setBusy(false); }
+  }
+  return <article className="dashboard-card lead-card">
+    <div className="lead-head">
+      <div>{lead.property ? <Link href={`/propiedades/${lead.property.slug}`}><b>{lead.property.title}</b></Link> : <b>Propiedad eliminada</b>}<small className="muted"> · con {who}</small></div>
+      {unread ? <b className="lt-new">💬 Te respondió</b> : <i className={`status-pill ${lead.status === 'NEW' ? 'warn' : 'neutral'}`}>{lead.status === 'NEW' ? 'Esperando respuesta' : STATUS[lead.status] || lead.status}</i>}
+    </div>
+    <div className="lead-thread">
+      {lead.message && <div className="lt-msg me"><small>Tú · {fmt(lead.createdAt)}</small><p>{lead.message}</p></div>}
+      {replies.filter(r => r.channel !== 'WHATSAPP' || !r.fromBuyer).map((r, i) => <div key={i} className={`lt-msg ${r.fromBuyer ? 'me' : 'them'}`}><small>{r.fromBuyer ? 'Tú' : r.by}{r.channel === 'WHATSAPP' ? ' · te escribió por WhatsApp' : ''} · {fmt(r.createdAt)}</small><p>{r.body}</p></div>)}
+    </div>
+    <form className="lead-reply" onSubmit={send}>
+      <label htmlFor={`bc-${lead.id}`}>Escribir a {who.split(' ')[0]}</label>
+      <textarea id={`bc-${lead.id}`} rows={2} maxLength={3000} value={text} onChange={e => setText(e.target.value)} placeholder="Escribe tu mensaje…" />
+      <div className="lead-reply-acts"><button className="button button-navy" disabled={busy || text.trim().length < 2}>{busy ? 'Enviando…' : 'Enviar'}</button><small className="muted">Le avisamos por correo.</small></div>
+      {err && <p className="auth-error">{err}</p>}
+    </form>
+  </article>;
 }

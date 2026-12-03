@@ -551,3 +551,19 @@ CREATE TABLE IF NOT EXISTS SiteModuleEntries (
   CONSTRAINT FK_SiteModuleEntries_Module FOREIGN KEY (ModuleId) REFERENCES SiteModules(Id) ON DELETE CASCADE,
   CONSTRAINT FK_SiteModuleEntries_Owner FOREIGN KEY (OwnerId) REFERENCES Users(Id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Conversación de un mensaje de interesado: chat dentro del sitio entre comprador y anunciante (FromBuyer=1 lo escribió el comprador).
+-- Channel: SITE (chat; también se avisa por correo), EMAIL (interesado sin cuenta: se le manda por correo) o WHATSAPP (registro de lo que se le escribió).
+CREATE TABLE IF NOT EXISTS LeadReplies (
+  Id CHAR(36) NOT NULL,
+  LeadId CHAR(36) NOT NULL,
+  UserId CHAR(36) NOT NULL,
+  Channel VARCHAR(10) NOT NULL,
+  FromBuyer TINYINT(1) NOT NULL DEFAULT 0,
+  Body TEXT NOT NULL,
+  CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT PK_LeadReplies PRIMARY KEY (Id),
+  KEY IX_LeadReplies_Lead (LeadId, CreatedAt),
+  CONSTRAINT FK_LeadReplies_Lead FOREIGN KEY (LeadId) REFERENCES Leads(Id) ON DELETE CASCADE,
+  CONSTRAINT FK_LeadReplies_User FOREIGN KEY (UserId) REFERENCES Users(Id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

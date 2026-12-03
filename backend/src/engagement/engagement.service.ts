@@ -47,7 +47,7 @@ export class EngagementService {
   private leadRow(r: any) {
     return { id: r.Id, kind: r.Kind, status: r.Status, name: r.Name, email: r.Email, phone: r.Phone, message: r.Message, notes: r.Notes,
       visitAt: r.VisitAt, createdAt: r.CreatedAt, source: r.Source || 'ficha', campaign: r.Campaign || null, property: r.PropertyId ? { id: r.PropertyId, title: r.Title, slug: r.Slug } : null,
-      assignedTo: r.AssignedName ? { id: r.AssignedToId, fullName: r.AssignedName } : null };
+      assignedTo: r.AssignedName ? { id: r.AssignedToId, fullName: r.AssignedName } : null, hasAccount: !!r.UserId };
   }
 
   /** Prospectos asignados a mí; para una agencia con scope=team, también los de sus agentes. */
@@ -60,11 +60,12 @@ export class EngagementService {
     const rows = await this.db.query<any>(`SELECT l.*, p.Title, p.Slug, a.FullName AS AssignedName FROM Leads l
       LEFT JOIN Properties p ON p.Id = l.PropertyId LEFT JOIN Users a ON a.Id = l.AssignedToId
       WHERE ${where} ORDER BY (l.Status='NEW') DESC, l.CreatedAt DESC LIMIT 300`, params);
-    return rows.map((r: any) => this.leadRow(r));
+    return this.withReplies(rows.map((r: any) => this.leadRow(r)));
   }
 
-  async updateLead(userId: string, role: string, id: string, d: UpdateLeadDto) {
-    const [l] = await this.db.query<any>('SELECT Id, AssignedToId FROM Leads WHERE Id=? LIMIT 1', [id]);
+  /** ¿Puede este usuario atender el prospecto? (el asesor asignado, su agencia o el administrador) */
+  private async canManageLead(userId: string, role: string, id: string) {
+    const [l] = await this.db.query<any>('SELECT l.*, p.Title, p.Slug FROM Leads l LEFT JOIN Properties p ON p.Id=l.PropertyId WHERE l.Id=? LIMIT 1', [id]);
     if (!l) throw new NotFoundException('Prospecto no encontrado.');
     let allowed = role === 'ADMIN' || l.AssignedToId === userId;
     if (!allowed && (role === 'AGENCY' || role === 'DEVELOPER')) {
@@ -72,20 +73,84 @@ export class EngagementService {
       allowed = !!t;
     }
     if (!allowed) throw new ForbiddenException('No puedes modificar este prospecto.');
+    return l;
+  }
+  async updateLead(userId: string, role: string, id: string, d: UpdateLeadDto) {
+    await this.canManageLead(userId, role, id);
     const sets: string[] = ['UpdatedAt=UTC_TIMESTAMP()'], params: any[] = [];
     if (d.status) { sets.push('Status=?'); params.push(d.status); }
     if (d.notes !== undefined) { sets.push('Notes=?'); params.push(d.notes.trim() || null); }
     if (d.visitAt) { sets.push('VisitAt=?'); params.push(toMysqlDate(d.visitAt)); }
     await this.db.execute(`UPDATE Leads SET ${sets.join(',')} WHERE Id=?`, [...params, id]);
     const [r] = await this.db.query<any>(`SELECT l.*, p.Title, p.Slug, a.FullName AS AssignedName FROM Leads l LEFT JOIN Properties p ON p.Id=l.PropertyId LEFT JOIN Users a ON a.Id=l.AssignedToId WHERE l.Id=?`, [id]);
-    return this.leadRow(r);
+    return (await this.withReplies([this.leadRow(r)]))[0];
+  }
+
+  private cleanBody(v: unknown) {
+    const body = String(v || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, 3000);
+    if (body.length < 2) throw new BadRequestException('Escribe tu mensaje.');
+    return body;
+  }
+  private async chatFlood(userId: string) {
+    const [c] = await this.db.query<any>('SELECT COUNT(*) AS n FROM LeadReplies WHERE UserId=? AND CreatedAt > UTC_TIMESTAMP() - INTERVAL 10 MINUTE', [userId]);
+    if (Number(c?.n) >= 30) throw new HttpException('Enviaste muchos mensajes seguidos. Espera unos minutos.', HttpStatus.TOO_MANY_REQUESTS);
+  }
+  private async leadFull(id: string) {
+    const [r] = await this.db.query<any>(`SELECT l.*, p.Title, p.Slug, a.FullName AS AssignedName FROM Leads l LEFT JOIN Properties p ON p.Id=l.PropertyId LEFT JOIN Users a ON a.Id=l.AssignedToId WHERE l.Id=?`, [id]);
+    return (await this.withReplies([this.leadRow(r)]))[0];
+  }
+
+  /**
+   * El anunciante responde. Si el interesado tiene cuenta, va al chat del sitio (y se le avisa por correo con el texto);
+   * si escribió sin cuenta, se le manda por correo. WHATSAPP solo deja registro de lo que se le escribió por WhatsApp.
+   */
+  async replyLead(userId: string, role: string, id: string, d: { body?: string; channel?: string }) {
+    const l = await this.canManageLead(userId, role, id);
+    const body = this.cleanBody(d?.body);
+    await this.chatFlood(userId);
+    const wa = d?.channel === 'WHATSAPP';
+    if (wa && !l.Phone) throw new BadRequestException('Esta persona no dejó teléfono. Respóndele aquí.');
+    const channel = wa ? 'WHATSAPP' : l.UserId ? 'SITE' : 'EMAIL';
+    const [me] = await this.db.query<any>('SELECT FullName, Email FROM Users WHERE Id=?', [userId]);
+    let emailSent = true;
+    if (!wa) {
+      const name = me?.FullName || 'Mi Casa';
+      emailSent = l.UserId
+        ? this.mail.sendChatMessage(l.Email, name, me?.Email, l.Title || '', body, 'Ver la conversación', '/panel/comprador#solicitudes', 'Puedes contestar desde tu cuenta en Mi Casa o respondiendo este correo.')
+        : this.mail.sendChatMessage(l.Email, name, me?.Email, l.Title || '', body, l.Slug ? 'Ver la propiedad' : 'Ir a Mi Casa', l.Slug ? `/propiedades/${l.Slug}` : '/', `Para contestar, responde este correo: le llegará directo a ${name}.`);
+    }
+    await this.db.execute('INSERT INTO LeadReplies(Id,LeadId,UserId,Channel,FromBuyer,Body) VALUES(?,?,?,?,0,?)', [randomUUID(), id, userId, channel, body]);
+    await this.db.execute("UPDATE Leads SET Status=IF(Status='NEW','CONTACTED',Status), UpdatedAt=UTC_TIMESTAMP() WHERE Id=?", [id]);
+    return { lead: await this.leadFull(id), emailSent, channel };
+  }
+
+  /** El comprador contesta en el chat de su mensaje; se avisa por correo al asesor asignado. */
+  async buyerMessage(userId: string, id: string, d: { body?: string }) {
+    const [l] = await this.db.query<any>('SELECT l.*, p.Title FROM Leads l LEFT JOIN Properties p ON p.Id=l.PropertyId WHERE l.Id=? AND l.UserId=? LIMIT 1', [id, userId]);
+    if (!l) throw new NotFoundException('Conversación no encontrada.');
+    const body = this.cleanBody(d?.body);
+    await this.chatFlood(userId);
+    await this.db.execute('INSERT INTO LeadReplies(Id,LeadId,UserId,Channel,FromBuyer,Body) VALUES(?,?,?,?,1,?)', [randomUUID(), id, userId, 'SITE', body]);
+    await this.db.execute("UPDATE Leads SET Status=IF(Status IN ('CLOSED','LOST'),'CONTACTED',Status), UpdatedAt=UTC_TIMESTAMP() WHERE Id=?", [id]);
+    if (l.AssignedToId) {
+      const [a] = await this.db.query<any>('SELECT Email FROM Users WHERE Id=?', [l.AssignedToId]);
+      const [me] = await this.db.query<any>('SELECT FullName, Email FROM Users WHERE Id=?', [userId]);
+      if (a?.Email) this.mail.sendChatMessage(a.Email, me?.FullName || l.Name, me?.Email, l.Title || '', body, 'Responder en Mi Casa', '/panel/prospectos', 'Contesta desde tu panel (Mensajes de interesados) o respondiendo este correo.');
+    }
+    const x = await this.leadFull(id);
+    return { ...x, notes: undefined };
+  }
+  private async withReplies<T extends { id: string }>(leads: T[]) {
+    if (!leads.length) return leads.map(l => ({ ...l, replies: [] as any[] }));
+    const rows = await this.db.query<any>(`SELECT r.LeadId, r.Channel, r.FromBuyer, r.Body, r.CreatedAt, u.FullName FROM LeadReplies r JOIN Users u ON u.Id=r.UserId WHERE r.LeadId IN (${leads.map(() => '?').join(',')}) ORDER BY r.CreatedAt`, leads.map(l => l.id));
+    return leads.map(l => ({ ...l, replies: rows.filter((x: any) => x.LeadId === l.id).map((x: any) => ({ channel: x.Channel, fromBuyer: !!x.FromBuyer, body: x.Body, createdAt: x.CreatedAt, by: x.FullName })) }));
   }
 
   /** Mensajes y visitas que envió el usuario (vista del comprador). */
   async sentLeads(userId: string) {
     const rows = await this.db.query<any>(`SELECT l.*, p.Title, p.Slug, a.FullName AS AssignedName FROM Leads l
       LEFT JOIN Properties p ON p.Id = l.PropertyId LEFT JOIN Users a ON a.Id = l.AssignedToId WHERE l.UserId=? ORDER BY l.CreatedAt DESC LIMIT 100`, [userId]);
-    return rows.map((r: any) => { const x = this.leadRow(r); return { ...x, notes: undefined }; });
+    return this.withReplies(rows.map((r: any) => { const x = this.leadRow(r); return { ...x, notes: undefined }; }));
   }
 
   // ───────────── Favoritos ─────────────
