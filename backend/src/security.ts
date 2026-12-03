@@ -13,7 +13,7 @@ const RULES: Rule[] = [
   { name: 'register', method: 'POST', re: /^\/api\/v1\/auth\/register$/, max: 5, windowMs: 60 * MIN, message: 'Demasiados registros desde esta conexión. Inténtalo más tarde.' },
   { name: 'password', method: 'POST', re: /^\/api\/v1\/auth\/(forgot-password|reset-password|resend-verification|verify-email)$/, max: 8, windowMs: 15 * MIN, message: 'Demasiados intentos. Espera 15 minutos e inténtalo de nuevo.' },
   { name: 'refresh', method: 'POST', re: /^\/api\/v1\/auth\/refresh$/, max: 120, windowMs: 15 * MIN, message: 'Demasiadas solicitudes. Inténtalo más tarde.' },
-  { name: 'leads', method: 'POST', re: /^\/api\/v1\/leads$/, max: 10, windowMs: 10 * MIN, message: 'Enviaste muchos mensajes seguidos. Espera unos minutos.' },
+  { name: 'leads', method: 'POST', re: /^\/api\/v1\/leads$/, max: 20, windowMs: 10 * MIN, message: 'Enviaste muchos mensajes seguidos. Espera unos minutos.' },
   { name: 'reservations', method: 'POST', re: /^\/api\/v1\/reservations$/, max: 15, windowMs: 60 * MIN, message: 'Demasiadas solicitudes de reserva. Inténtalo más tarde.' },
   { name: 'quote', method: 'POST', re: /^\/api\/v1\/reservations\/quote$/, max: 120, windowMs: 5 * MIN, message: 'Demasiadas cotizaciones seguidas. Espera un momento.' },
   { name: 'uploads', method: 'POST', re: /^\/api\/v1\/(uploads\/(images|videos)|reservations\/[^/]+\/documents|panel\/membership\/receipt)$/, max: 120, windowMs: 15 * MIN, message: 'Demasiados archivos subidos seguidos. Espera un momento.' },

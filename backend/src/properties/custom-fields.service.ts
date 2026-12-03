@@ -75,7 +75,8 @@ export class CustomFieldsService {
       const raw = input[f.key];
       if (raw === null || raw === undefined || String(raw).trim() === '') { out.push({ field: f, value: null }); continue; }
       let v = String(raw).trim().slice(0, 500);
-      if (f.type === 'NUMBER') { const n = Number(v); if (!Number.isFinite(n)) throw new BadRequestException(`"${f.label}" debe ser un número.`); v = String(n); }
+      // Número: acepta "120", "120 m2" o "1,250.5"; si no hay número, se guarda vacío en lugar de bloquear el guardado.
+      if (f.type === 'NUMBER') { const t = v.replace(/m(ts?|²|2)\.?/gi, '').replace(/\s/g, ''); const n = Number(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.')); if (!t || !Number.isFinite(n)) { out.push({ field: f, value: null }); continue; } v = String(n); }
       if (f.type === 'BOOLEAN') v = ['1', 'true', 'si', 'sí', 'yes'].includes(v.toLowerCase()) ? '1' : '0';
       if (f.type === 'SELECT' && !f.options.includes(v)) throw new BadRequestException(`"${f.label}" debe ser una de: ${f.options.join(', ')}.`);
       out.push({ field: f, value: v });

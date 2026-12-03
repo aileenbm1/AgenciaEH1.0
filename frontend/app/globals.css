@@ -1680,3 +1680,8 @@ details.fold[open]>summary{margin-bottom:10px}
 .md-text h3{margin:0 0 6px}.md-text p{white-space:pre-line;margin:0;line-height:1.65}
 @media(max-width:900px){.mm-presets,.mc-grid,.me-two,.mod-block-property .mc-grid{grid-template-columns:1fr}.me-field{grid-template-columns:auto 1fr;}.me-field select{grid-column:2}.md-facts{grid-template-columns:1fr}.ml-search{margin-left:0;width:100%}}
 .me-opts input[type=checkbox]{flex:none;min-width:0}.me-opts label.check{flex:none}
+/* Galería por etiquetas (ficha y fanpage) */
+.gallery-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:thin}
+.gallery-tabs button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:7px 13px;font-size:13px;font-weight:600;color:var(--navy);cursor:pointer;font-family:inherit;white-space:nowrap}
+.gallery-tabs button i{font-style:normal;font-weight:700;color:var(--muted);margin-left:2px}
+.gallery-tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}.gallery-tabs button.on i{color:#E8C98A}

@@ -304,7 +304,7 @@ export class PropertiesService implements OnModuleInit {
     if (!p.Title) missing.push('título');
     if (!p.Description) missing.push('descripción');
     if (!p.Municipality) missing.push('ubicación');
-    if (!(Number(p.BuiltArea) > 0 || Number(p.LandArea) > 0)) missing.push('superficie (construcción o terreno)');
+    // La superficie (m²) es opcional: no se pide para enviar a revisión.
     const [img] = await this.db.query<any>('SELECT COUNT(*) AS n FROM PropertyImages WHERE PropertyId=?', [id]);
     if (!Number(img.n)) missing.push('al menos una foto');
     missing.push(...await this.fields.missingRequired(id));

@@ -17,6 +17,8 @@ export type EditableProperty = {
 };
 
 /** Etiquetas listas para elegir después del precio. */
+/** Lee un número escrito como "120", "120 m2", "1,250.5 m²" o "120.5"; si no hay número, devuelve null (se guarda vacío). */
+export const readArea = (v: string): number | null => { const t = String(v || '').replace(/m(ts?|²|2)\.?/gi, '').replace(/\s/g, ''); if (!t) return null; const c = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.'); const n = Number(c); return Number.isFinite(n) && n >= 0 ? n : null; };
 const SUFFIXES = ['/ mes', '/ mensual', 'MXN', 'moneda nacional', '/ noche', '/ m²', '+ IVA', 'USD'];
 const suffixToForm = (v?: string | null) => v === null || v === undefined ? { suffixPick: 'auto', suffixText: '' } : v === '' ? { suffixPick: 'none', suffixText: '' } : SUFFIXES.includes(v) ? { suffixPick: v, suffixText: '' } : { suffixPick: 'custom', suffixText: v };
 const formToSuffix = (pick: string, text: string): string | null => pick === 'auto' ? null : pick === 'none' ? '' : pick === 'custom' ? text.trim().slice(0, 40) : pick;
@@ -60,7 +62,7 @@ export default function PropertyForm({ property, onDone, onCancel, admin = false
       title: form.title, description: form.description, operation: form.operation, priceMode: form.priceMode, priceSuffix: formToSuffix(form.suffixPick, form.suffixText), price: form.price === '' ? 0 : Number(form.price),
       rentPrice: both ? (Number(form.rentPrice) > 0 ? Number(form.rentPrice) : null) : undefined, category: form.category || categoryFor(form.propertyType),
       municipality: form.municipality, neighborhood: form.neighborhood, propertyType: form.propertyType,
-      bedrooms: num(form.bedrooms), bathrooms: num(form.bathrooms), landArea: num(form.landArea), builtArea: num(form.builtArea),
+      bedrooms: num(form.bedrooms), bathrooms: num(form.bathrooms), landArea: readArea(form.landArea), builtArea: readArea(form.builtArea),
       availableFrom: (isRent || both) && form.availableFrom ? form.availableFrom : undefined,
       images: photos.map(p => p.url), imageLabels: photos.map(p => p.label || ''), videoUrl: video || null, custom, ...loc, ...(admin ? { ownerId } : {}),
     };
@@ -109,19 +111,21 @@ export default function PropertyForm({ property, onDone, onCancel, admin = false
       <label>Colonia<input value={form.neighborhood} onChange={set('neighborhood')} /></label>
       <label>Recámaras<input type="number" min="0" max="30" value={form.bedrooms} onChange={set('bedrooms')} /></label>
       <label>Baños<input type="number" min="0" max="30" value={form.bathrooms} onChange={set('bathrooms')} /></label>
-      <label>Terreno m²<input type="number" min="0" value={form.landArea} onChange={set('landArea')} /></label>
-      <label>Construcción m²<input type="number" min="0" value={form.builtArea} onChange={set('builtArea')} /></label>
+      <label>Terreno m² (opcional)<input inputMode="decimal" maxLength={20} value={form.landArea} onChange={set('landArea')} placeholder="Ej. 160" />
+        {form.landArea.trim() && readArea(form.landArea) === null && <small className="muted">No es un número: se guardará vacío.</small>}</label>
+      <label>Construcción m² (opcional)<input inputMode="decimal" maxLength={20} value={form.builtArea} onChange={set('builtArea')} placeholder="Ej. 120" />
+        {form.builtArea.trim() && readArea(form.builtArea) === null && <small className="muted">No es un número: se guardará vacío.</small>}</label>
       {fields.map(f => <label key={f.id}>{f.label}{f.required ? ' *' : ''}
         {f.type === 'SELECT' ? <select value={custom[f.key] || ''} onChange={e => setCustom(c => ({ ...c, [f.key]: e.target.value }))}><option value="">—</option>{f.options.map(o => <option key={o}>{o}</option>)}</select>
           : f.type === 'BOOLEAN' ? <select value={custom[f.key] || ''} onChange={e => setCustom(c => ({ ...c, [f.key]: e.target.value }))}><option value="">—</option><option value="1">Sí</option><option value="0">No</option></select>
-          : <input type={f.type === 'NUMBER' ? 'number' : 'text'} maxLength={500} value={custom[f.key] || ''} onChange={e => setCustom(c => ({ ...c, [f.key]: e.target.value }))} />}
+          : <input type="text" inputMode={f.type === 'NUMBER' ? 'decimal' : undefined} maxLength={500} value={custom[f.key] || ''} onChange={e => setCustom(c => ({ ...c, [f.key]: e.target.value }))} />}
       </label>)}
     </div>
     <LocationPicker value={loc} onChange={setLoc} hint={[form.neighborhood, form.municipality, 'Guanajuato'].filter(Boolean).join(', ')} />
     <PhotoUploader value={photos} onChange={setPhotos} onBusyChange={setUploading} />
     <div className="form-video"><VideoField value={video} onChange={setVideo} label="Video o recorrido de la propiedad (opcional)" /></div>
     {(isRent || both) && <small className="muted">Las rentas se reservan <b>en línea</b>: por mes con la renta mensual y, si pones precio, también por noche y por semana. El pago es por transferencia o en efectivo. Temporadas, mínimos y fechas bloqueadas se ajustan en “Reservas y calendario”.</small>}
-    <small className="muted">Para enviar a revisión se necesitan: superficie, al menos una foto{fields.some(f => f.required) ? ' y los campos marcados con *' : ''}. Etiqueta una foto como <b>Plano</b> para mostrarla en la sección "Plano de planta".</small>
+    <small className="muted">Para enviar a revisión se necesita al menos una foto{fields.some(f => f.required) ? ' y los campos marcados con *' : ''}. Etiqueta una foto como <b>Plano</b> para mostrarla en la sección "Plano de planta".</small>
     {error && <div className="notice" role="alert">{error}</div>}
     <div className="property-actions">
       <button className="button button-navy" disabled={busy || uploading}>{busy ? 'Guardando…' : uploading ? 'Esperando fotos…' : property ? 'Guardar cambios' : 'Guardar borrador'}</button>

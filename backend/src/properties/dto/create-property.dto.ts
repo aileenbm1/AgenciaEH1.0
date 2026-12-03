@@ -28,8 +28,8 @@ export class CreatePropertyDto {
   @IsString() @MinLength(2) propertyType!: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(30) bedrooms?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(30) bathrooms?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) landArea?: number;
-  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) builtArea?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) landArea?: number | null;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) builtArea?: number | null;
   @IsOptional() @IsDateString() availableFrom?: string;
   /** Ubicación en el mapa (OpenStreetMap). Sin ShowExactLocation se muestra aproximada (~1 km). */
   @IsOptional() @Type(() => Number) @IsNumber() @Min(-90) @Max(90) latitude?: number | null;

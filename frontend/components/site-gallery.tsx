@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { GalleryStyle } from '@/lib/site';
+import { IMAGE_LABELS } from '@/lib/roles';
 
 export type GalleryOptions = {
   style?: GalleryStyle; cols?: number; gap?: 'none' | 's' | 'l'; ratio?: 'original' | 'square' | '43' | '169'; corners?: 'square' | 'round';
@@ -13,7 +14,27 @@ export type GalleryOptions = {
  * Solo muestra fotos del sitio con <img>; los nombres se muestran como texto.
  * editing = dentro del editor: sin abrir en grande ni pasar solas.
  */
-export default function SiteGallery({ images, names = [], o, title = 'Foto', editing = false }: { images: string[]; names?: string[]; o: GalleryOptions; title?: string; editing?: boolean }) {
+/**
+ * Envoltura: si las fotos tienen etiquetas (Cocina, Recámara…) con al menos 2 distintas, muestra botones para filtrar por etiqueta.
+ * byLabel: false en las opciones lo apaga.
+ */
+export default function SiteGallery(props: { images: string[]; names?: string[]; o: GalleryOptions & { byLabel?: boolean }; title?: string; editing?: boolean }) {
+  const { images, names = [], o } = props;
+  const [tab, setTab] = useState('');
+  const labels = [...new Set(names.slice(0, images.length).map(n => (n || '').trim()).filter(Boolean))].sort((a, b) => { const ra = IMAGE_LABELS.indexOf(a), rb = IMAGE_LABELS.indexOf(b); return (ra < 0 ? 500 : ra) - (rb < 0 ? 500 : rb); });
+  const use = o.byLabel !== false && labels.length >= 2 && (o.style || 'grid') !== 'beforeafter';
+  if (!use) return <GalleryInner {...props} />;
+  const idx = images.map((_, i) => i).filter(i => !tab || (names[i] || '').trim() === tab);
+  return <div className="sg-wrap">
+    <div className="gallery-tabs" role="tablist" aria-label="Fotos por espacio">
+      <button type="button" role="tab" aria-selected={!tab} className={!tab ? 'on' : ''} onClick={() => setTab('')}>Todas <i>{images.length}</i></button>
+      {labels.map(l => <button key={l} type="button" role="tab" aria-selected={tab === l} className={tab === l ? 'on' : ''} onClick={() => setTab(l)}>{l} <i>{names.filter(n => (n || '').trim() === l).length}</i></button>)}
+    </div>
+    <GalleryInner key={tab} {...props} images={idx.map(i => images[i])} names={idx.map(i => names[i] || '')} />
+  </div>;
+}
+
+function GalleryInner({ images, names = [], o, title = 'Foto', editing = false }: { images: string[]; names?: string[]; o: GalleryOptions; title?: string; editing?: boolean }) {
   const style = o.style || 'grid';
   const [showAll, setShowAll] = useState(false);
   const [big, setBig] = useState<number | null>(null);

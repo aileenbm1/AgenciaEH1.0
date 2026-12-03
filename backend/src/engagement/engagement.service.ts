@@ -25,7 +25,8 @@ export class EngagementService {
 
   async createLead(d: CreateLeadDto, ip: string, userId?: string) {
     if (d.website) return { success: true }; // bot
-    this.rateLimit(ip || 'local');
+    // Con sesión: el límite es por cuenta (varias personas en la misma red no se bloquean entre sí); sin sesión, por conexión.
+    this.rateLimit(userId ? `u:${userId}` : ip || 'local');
     const [p] = await this.db.query<any>(`SELECT p.Id, p.Title, p.OwnerId, u.Email AS OwnerEmail FROM Properties p JOIN Users u ON u.Id = p.OwnerId
       WHERE p.Id=? AND p.Status='PUBLISHED' AND ${ownerActiveSql()} LIMIT 1`, [d.propertyId]);
     if (!p) throw new NotFoundException('Propiedad no encontrada.');
